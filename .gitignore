@@ -1,0 +1,13 @@
+# Visual Studio build output / user files
+.vs/
+x64/
+Debug/
+Release/
+HauntedHouse/x64/
+HauntedHouse/.vs/
+*.user
+*.pdb
+*.ilk
+*.obj
+!HauntedHouse/models/**/*.obj
+*.log

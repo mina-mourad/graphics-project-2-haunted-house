@@ -1,0 +1,7 @@
+*.bin binary
+*.jpg binary
+*.png binary
+*.wav binary
+*.dll binary
+*.lib binary
+*.exp binary
