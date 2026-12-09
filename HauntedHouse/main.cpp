@@ -32,7 +32,8 @@
 //   #2  keep the player standing on the floor (y fixed)                                  (1 line)
 //   #3  third-person camera position (behind + over the shoulder) kept inside the room
 //   #4  view buttons: which orthographic camera to use for Top / Front / Side
-//   #5  interaction system: range + viewing-angle test, camera fly-in/out, timer
+//   #5  interaction system: range + viewing-angle test, camera fly-in/out, timer,
+//       flashlight follows the focus camera while interacting
 //   #6  applyAnim(): one function for rotate / translate / scale / colour animations
 //   #7  horror effect: fade in/out amount, camera-shake offsets, scary light values
 //   #8  uvScale in model.vert (texture tiling on floor/walls)                            (shader)
@@ -236,7 +237,7 @@ void buildScenes()
     addObject(parlor, "Rockingchair_01",     glm::vec3( 3.60f, -0.10f, 1.20f), -90.0f, 1.00f,
               Anim{ ANIM_ROTATE, glm::vec3(1.0f, 0.0f, 0.0f), 10.0f, 2.5f });     // rocks on its own
     makeInteractive(parlor, "Rocking Chair (rocks)", Anim{ ANIM_ROTATE, glm::vec3(1.0f, 0.0f, 0.0f), 14.0f, 4.0f },
-                    2.6f, 35.0f, glm::vec3(2.00f, 1.30f, 1.60f), glm::vec3(3.60f, 0.55f, 1.20f));
+                    2.6f, 35.0f, glm::vec3(2.40f, 1.15f, 1.45f), glm::vec3(3.60f, 0.55f, 1.20f));
     // lights: 0 = candles on the coffee table, 1 = chandelier, 2 & 3 = floating ghost orbs
     parlor.lightPos[0] = glm::vec3(-3.6f, 1.25f, 0.0f);   parlor.lightColor[0] = glm::vec3(1.0f);
     parlor.lightPos[1] = glm::vec3( 0.0f, 2.65f, 0.0f);   parlor.lightColor[1] = glm::vec3(1.0f);
@@ -270,10 +271,10 @@ void buildScenes()
                     2.6f, 35.0f, glm::vec3(-3.55f, 1.60f, -1.20f), glm::vec3(-4.65f, 1.45f, -1.20f));
     addObject(bedroom, "vintage_suitcase",     glm::vec3( 3.90f, 0.00f,  0.60f), -90.0f, 0.80f);
     makeInteractive(bedroom, "Old Suitcases (jump)", Anim{ ANIM_TRANSLATE, glm::vec3(0.0f, 1.0f, 0.0f), 0.6f, 8.0f },
-                    2.5f, 35.0f, glm::vec3(2.40f, 1.10f, 0.60f), glm::vec3(3.90f, 0.40f, 0.60f));
+                    2.5f, 35.0f, glm::vec3(2.90f, 0.90f, 0.60f), glm::vec3(3.90f, 0.45f, 0.60f));
     addObject(bedroom, "WoodenChair_01",       glm::vec3( 2.60f, 0.00f,  2.60f), -135.0f, 0.75f);
     makeInteractive(bedroom, "Gothic Chair (spins)", Anim{ ANIM_ROTATE, glm::vec3(0.0f, 1.0f, 0.0f), 180.0f, 3.0f },
-                    2.8f, 35.0f, glm::vec3(1.20f, 1.30f, 1.20f), glm::vec3(2.60f, 0.85f, 2.60f));
+                    2.8f, 35.0f, glm::vec3(1.65f, 1.20f, 1.65f), glm::vec3(2.60f, 0.85f, 2.60f));
     addObject(bedroom, "fancy_picture_frame_02", glm::vec3(0.00f, 2.35f, -4.98f),  0.0f, 1.50f);
     makeInteractive(bedroom, "Portrait (turns blood red)", Anim{ ANIM_COLOR, glm::vec3(1.0f, 0.0f, 0.0f), 1.0f, 8.0f },
                     3.6f, 30.0f, glm::vec3(0.00f, 2.30f, -3.40f), glm::vec3(0.00f, 2.35f, -4.95f));
@@ -729,7 +730,7 @@ void processInput(GLFWwindow* window, float deltaTime)
 glm::vec3 g_lightPosNow[4];                  // where each point light is this frame (for lamp cubes)
 glm::vec3 g_lightColorNow[4];                // its colour this frame
 
-void setLights(Shader& shader, float t)
+void setLights(Shader& shader, float t, glm::vec3 spotPos, glm::vec3 spotDir)
 {
     const Scene& s = g_scenes[g_currentScene];
     float h = g_horrorAmount;                // 0 = normal, 1 = full horror
@@ -774,8 +775,8 @@ void setLights(Shader& shader, float t)
     // spot light = the player's flashlight (from the eyes, where the player looks)
     bool on = g_flashlightOn;
     if (h > 0.5f && std::sin(t * 31.0f) * std::sin(t * 7.0f) > 0.45f) on = false;   // [OUTSIDE LAB #7] flickers
-    shader.setVec3("spotLight.position", g_cameraPos);
-    shader.setVec3("spotLight.direction", g_cameraFront);
+    shader.setVec3("spotLight.position", spotPos);     // Lab 5: camera.Position
+    shader.setVec3("spotLight.direction", spotDir);    // Lab 5: camera.Front
     shader.setVec3("spotLight.ambient", 0.0f, 0.0f, 0.0f);
     shader.setVec3("spotLight.diffuse", on ? glm::vec3(1.0f, 0.95f, 0.85f) : glm::vec3(0.0f));
     shader.setVec3("spotLight.specular", on ? glm::vec3(0.8f) : glm::vec3(0.0f));
@@ -1105,7 +1106,10 @@ int main()
         modelShader.setVec3("viewPos", eye);
         modelShader.setMat4("projection", projection);
         modelShader.setMat4("view", view);
-        setLights(modelShader, t);
+        // [OUTSIDE LAB #5] during an interaction the flashlight follows the focus camera so the object is lit
+        bool flying = (g_activeObject >= 0);
+        setLights(modelShader, t, flying ? eye : g_cameraPos,
+                  flying ? glm::normalize(target - eye) : g_cameraFront);
 
         drawRoom(modelShader);
 
