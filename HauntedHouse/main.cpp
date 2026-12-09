@@ -24,7 +24,7 @@
 //   Lab 4 : Template (3D models)        -> shader.h, mesh.h, model.h (Assimp), Model::Draw,
 //                                          "model = translate/scale ... ourModel.Draw(ourShader)"
 //   Lab 5 : 6_multiple_lights.cpp       -> dir + 4 point + spot light shader & uniforms,
-//                                          cube VBO/VAO with normals+uv, light-cube shader,
+//                                          cube VBO/VAO with normals+uv,
 //                                          texture binding glActiveTexture/glBindTexture
 //
 //  OUTSIDE-LAB PARTS (short list - line count & percentage are in README.md)
@@ -39,7 +39,7 @@
 //   #8  uvScale in model.vert (texture tiling on floor/walls)                            (shader)
 //   #9  mesh.h: use diffuse map as specular map when a model has none                   (2 lines)
 //   #10 model.h: aiProcess_PreTransformVertices flag                                     (1 flag)
-//   #11 BONUS sound effects (sound.h + the soundPlay calls)
+//   #11 BONUS sound effects (sound.h + the soundPlay calls + the MUTE button)
 //   #12 scene switching (F1 / F2) = load the chosen scene's start position
 // =====================================================================================================
 //  CONTROLS
@@ -47,6 +47,7 @@
 //   E  interact (only when close enough AND looking at the object)
 //   1 TOP  2 FRONT  3 SIDE  4 PERSPECTIVE (press again = toggle 1st / 3rd person)  (or click buttons)
 //   H  horror effect on/off      F flashlight on/off      L lamp colour (warm/green/blue/off)
+//   M  mute / unmute (or click the 5th button)
 //   F1 Haunted Parlor   F2 Master Bedroom   R reset player   Esc quit
 // =====================================================================================================
 
@@ -133,6 +134,12 @@ const glm::vec3 LAMP_COLORS[4] = {
 };
 const char* LAMP_NAMES[4] = { "Candle", "Ghost green", "Cold blue", "Off" };
 
+const float WINDOW_W = 1.4f, WINDOW_H = 1.7f; // moonlit window size (m)
+unsigned int g_windowFrameTex = 0;           // wood texture of the window frame
+
+// ---- player model (simple human) ----
+bool g_playerMoving = false;                 // W/A/S/D held -> arms and legs swing
+
 // ---- sounds (BONUS) ----
 bool g_footstepsPlaying = false;             // [OUTSIDE LAB #11]
 bool g_wasHittingWall = false;               // [OUTSIDE LAB #11]
@@ -180,6 +187,8 @@ struct Scene {
     unsigned int floorTex, wallTex, ceilingTex;
     glm::vec3 lightPos[4];
     glm::vec3 lightColor[4];                 // used by the ghost orbs (lights 2 and 3)
+    glm::vec3 windowPos;                     // centre of the moonlit window (inside face of a wall)
+    float windowRotY;                        // -90 = window in the right wall, 90 = in the left wall
     std::vector<SceneObject> objects;
 };
 
@@ -243,6 +252,8 @@ void buildScenes()
     parlor.lightPos[1] = glm::vec3( 0.0f, 2.65f, 0.0f);   parlor.lightColor[1] = glm::vec3(1.0f);
     parlor.lightPos[2] = glm::vec3( 3.0f, 1.80f, -2.5f);  parlor.lightColor[2] = glm::vec3(0.5f, 0.7f, 1.0f);
     parlor.lightPos[3] = glm::vec3(-1.5f, 1.50f, -3.0f);  parlor.lightColor[3] = glm::vec3(0.4f, 1.0f, 0.5f);
+    // the moon (directional light) shines in through a window in the right wall, next to the rocking chair
+    parlor.windowPos = glm::vec3(5.99f, 1.85f, -1.50f);   parlor.windowRotY = -90.0f;
     g_scenes.push_back(parlor);
 
     // ---------------- SCENE 2 : THE ABANDONED MASTER BEDROOM (10 m x 10 m, 3.2 m high) ------------
@@ -283,6 +294,8 @@ void buildScenes()
     bedroom.lightPos[1] = glm::vec3( 0.0f, 2.55f, -0.50f); bedroom.lightColor[1] = glm::vec3(1.0f);
     bedroom.lightPos[2] = glm::vec3( 3.0f, 1.60f, -0.50f); bedroom.lightColor[2] = glm::vec3(0.8f, 0.4f, 1.0f);
     bedroom.lightPos[3] = glm::vec3(-2.5f, 1.90f,  2.00f); bedroom.lightColor[3] = glm::vec3(0.4f, 0.9f, 1.0f);
+    // the moon shines in through a window in the left wall, between the commode and the spinning wheel
+    bedroom.windowPos = glm::vec3(-4.99f, 1.70f, 1.30f);  bedroom.windowRotY = 90.0f;
     g_scenes.push_back(bedroom);
 }
 
@@ -461,6 +474,7 @@ glm::mat4 applyAnim(glm::mat4 model, const Anim& a, float t, float amount, glm::
 //   Top/Front/Side use the Lab 4 ORTHOGRAPHIC projection sized to the room, so the whole scene is
 //   framed. The ortho camera sits just inside a wall / under the ceiling, so that wall is behind it.
 //   WASD still moves the player in every view (the player model is drawn in those views).
+//   A 5th button (same Lab 3 quad + hit test) mutes / unmutes the sound (BONUS, #11).
 // =====================================================================================================
 void selectView(int view)
 {
@@ -471,6 +485,16 @@ void selectView(int view)
     // <<< OUTSIDE LAB #4
     soundPlay("whoosh");                     // [OUTSIDE LAB #11] BONUS: camera views
 }
+
+// 5th on-screen button (MUTE) and the M key
+// >>> OUTSIDE LAB #11 : BONUS - mute / unmute every sound
+void toggleMute()
+{
+    g_soundMuted = !g_soundMuted;
+    if (g_soundMuted) { soundStop("music"); soundStop("steps"); g_footstepsPlaying = false; }
+    else soundPlay("music", true);
+}
+// <<< OUTSIDE LAB #11
 
 // the normal-navigation camera (first or third person) -> eye + target
 void getPlayerCamera(glm::vec3& eye, glm::vec3& target)
@@ -548,7 +572,7 @@ void mouseButtonCallback(GLFWwindow* window, int button, int action, int /*mods*
         glm::vec2 cursorNDC(
             (2.0f * (float)mouseX) / g_screenWidth - 1.0f,
             1.0f - (2.0f * (float)mouseY) / g_screenHeight);
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < 5; i++)          // 4 view buttons + the MUTE button
         {
             glm::mat4 t = buttonTransform(i);
             glm::vec2 a = glm::vec2(t * glm::vec4(-0.5f, -0.5f, 0.0f, 1.0f));
@@ -556,7 +580,10 @@ void mouseButtonCallback(GLFWwindow* window, int button, int action, int /*mods*
             glm::vec2 c = glm::vec2(t * glm::vec4( 0.5f,  0.5f, 0.0f, 1.0f));
             glm::vec2 d = glm::vec2(t * glm::vec4(-0.5f,  0.5f, 0.0f, 1.0f));
             if (pointInTriangle(cursorNDC, a, b, c) || pointInTriangle(cursorNDC, c, d, a))
-                selectView(i);
+            {
+                if (i < 4) selectView(i);
+                else toggleMute();
+            }
         }
     }
 
@@ -624,6 +651,7 @@ void keyCallback(GLFWwindow* window, int key, int /*scancode*/, int action, int 
     // lights change with keys (Lab 4: case GLFW_KEY_F: g_wireframe = !g_wireframe;)
     case GLFW_KEY_F:      g_flashlightOn = !g_flashlightOn; break;
     case GLFW_KEY_L:      g_lampMode = (g_lampMode + 1) % 4; break;
+    case GLFW_KEY_M:      toggleMute(); break;      // BONUS: mute button
     // scenes
     case GLFW_KEY_F1:     switchScene(0); break;
     case GLFW_KEY_F2:     switchScene(1); break;
@@ -655,7 +683,7 @@ void keyCallback(GLFWwindow* window, int key, int /*scancode*/, int action, int 
 // =====================================================================================================
 void processInput(GLFWwindow* window, float deltaTime)
 {
-    if (g_activeObject >= 0) return;         // the camera is busy with an interaction
+    if (g_activeObject >= 0) { g_playerMoving = false; return; }   // the camera is busy with an interaction
 
     float speed = MOVE_SPEED * deltaTime;
     if (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS)
@@ -667,6 +695,7 @@ void processInput(GLFWwindow* window, float deltaTime)
     if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) { g_cameraPos += g_cameraRight * speed; moving = true; }
     if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) { g_cameraPos -= g_cameraRight * speed; moving = true; }
     g_cameraPos.y = EYE_HEIGHT;              // [OUTSIDE LAB #2] walk on the floor
+    g_playerMoving = moving;                 // the player model swings its arms/legs while walking
 
     float turn = ARROW_TURN_SPEED * deltaTime;
     bool turned = false;
@@ -727,20 +756,24 @@ void processInput(GLFWwindow* window, float deltaTime)
 //   -> "pointLights[" + std::to_string(i) + "]." so the 4 lights are set in a loop.
 // OUTSIDE LAB : #7 the horror numbers (how much the lights dim / redden / flicker).
 // =====================================================================================================
-glm::vec3 g_lightPosNow[4];                  // where each point light is this frame (for lamp cubes)
-glm::vec3 g_lightColorNow[4];                // its colour this frame
+// the window's "into the room" direction: the window faces local +Z, turned by windowRotY (Lab 4 rotate)
+glm::vec3 windowInward(const Scene& s)
+{
+    return glm::vec3(glm::rotate(glm::mat4(1.0f), glm::radians(s.windowRotY), WORLD_UP) * glm::vec4(0.0f, 0.0f, 1.0f, 0.0f));
+}
 
 void setLights(Shader& shader, float t, glm::vec3 spotPos, glm::vec3 spotDir)
 {
     const Scene& s = g_scenes[g_currentScene];
     float h = g_horrorAmount;                // 0 = normal, 1 = full horror
 
-    // directional light = moonlight (dims during horror)
+    // directional light = MOONLIGHT, the main light: it comes in through the window (into the room
+    // and downwards) and is the strongest light in the room. It dims during horror.
     float moon = 1.0f - 0.6f * h;            // [OUTSIDE LAB #7]
-    shader.setVec3("dirLight.direction", -0.3f, -1.0f, -0.4f);
-    shader.setVec3("dirLight.ambient", glm::vec3(0.07f, 0.07f, 0.10f) * moon);
-    shader.setVec3("dirLight.diffuse", glm::vec3(0.22f, 0.25f, 0.38f) * moon);
-    shader.setVec3("dirLight.specular", glm::vec3(0.15f) * moon);
+    shader.setVec3("dirLight.direction", windowInward(s) + glm::vec3(0.0f, -0.75f, 0.15f));
+    shader.setVec3("dirLight.ambient", glm::vec3(0.06f, 0.065f, 0.09f) * moon);
+    shader.setVec3("dirLight.diffuse", glm::vec3(0.50f, 0.56f, 0.80f) * moon);
+    shader.setVec3("dirLight.specular", glm::vec3(0.30f, 0.32f, 0.40f) * moon);
 
     // 4 point lights: 0,1 = lamps (colour chosen with L), 2,3 = ghost orbs
     for (int i = 0; i < 4; i++)
@@ -759,13 +792,10 @@ void setLights(Shader& shader, float t, glm::vec3 spotPos, glm::vec3 spotDir)
         float stutter = glm::max(0.0f, std::sin(t * 17.0f + i) * std::sin(t * 5.3f)) * 1.6f + 0.05f;
         flicker = glm::mix(flicker, stutter, h);
         // <<< OUTSIDE LAB #7
-        g_lightPosNow[i] = pos;
-        g_lightColorNow[i] = color * flicker;
-
         std::string n = "pointLights[" + std::to_string(i) + "].";
         shader.setVec3(n + "position", pos);
         shader.setVec3(n + "ambient", color * 0.05f);
-        shader.setVec3(n + "diffuse", color * flicker * 1.6f);
+        shader.setVec3(n + "diffuse", color * flicker * 1.3f);
         shader.setVec3(n + "specular", color * flicker * 0.5f);
         shader.setFloat(n + "constant", 1.0f);     // Lab 5 manual attenuation table, "range 13" row:
         shader.setFloat(n + "linear", 0.35f);      //   Kc 1.0, Kl 0.35, Kq 0.44  -> small pools of light
@@ -788,9 +818,10 @@ void setLights(Shader& shader, float t, glm::vec3 spotPos, glm::vec3 spotDir)
 }
 
 // =====================================================================================================
-// PART J - ROOM: textured floor (ground surface), 4 walls and ceiling
+// PART J - ROOM: textured floor (ground surface), 4 walls, ceiling and the moonlit window
 // REQUIREMENT : "Include a ground surface so the player has something to move across." / "Apply
-//               textures to every model."
+//               textures to every model." / Lighting: "Directional - Sunlight or moonlight across the
+//               whole scene" -> the moon is seen through a window and its light comes from that side.
 // LAB CODE    : Lab 5 - 6_multiple_lights.cpp -> the 36-vertex cube (positions, normals, texture
 //               coords), "glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, diffuseMap);",
 //               "glBindVertexArray(cubeVAO); ... lightingShader.setMat4("model", model);
@@ -832,6 +863,19 @@ void drawRoom(Shader& shader)
     drawSlab(shader, s.wallTex, glm::vec3(0.0f, h / 2.0f,  s.halfZ + 0.05f), glm::vec3(w + 0.2f, h, 0.1f), 0.0f,  glm::vec2(w / 2.0f, h / 2.0f));
     drawSlab(shader, s.wallTex, glm::vec3(-s.halfX - 0.05f, h / 2.0f, 0.0f), glm::vec3(d + 0.2f, h, 0.1f), 90.0f, glm::vec2(d / 2.0f, h / 2.0f));
     drawSlab(shader, s.wallTex, glm::vec3( s.halfX + 0.05f, h / 2.0f, 0.0f), glm::vec3(d + 0.2f, h, 0.1f), 90.0f, glm::vec2(d / 2.0f, h / 2.0f));
+
+    // moonlit window: wooden frame, cross bars and sill = thin cubes (Lab 4 pillars: scaled cubes).
+    // The glass (night sky with the moon) is drawn in main() with the Lab 3 shader, unlit.
+    glm::vec3 c = s.windowPos, up = WORLD_UP, in = windowInward(s);
+    glm::vec3 along = glm::cross(up, in);                           // direction along the wall
+    float fw = WINDOW_W, fh = WINDOW_H;
+    drawSlab(shader, g_windowFrameTex, c + up * (fh / 2 + 0.05f), glm::vec3(fw + 0.2f, 0.1f, 0.12f), s.windowRotY, glm::vec2(1.0f));
+    drawSlab(shader, g_windowFrameTex, c - up * (fh / 2 + 0.05f), glm::vec3(fw + 0.2f, 0.1f, 0.12f), s.windowRotY, glm::vec2(1.0f));
+    drawSlab(shader, g_windowFrameTex, c + along * (fw / 2 + 0.05f), glm::vec3(0.1f, fh, 0.12f), s.windowRotY, glm::vec2(1.0f));
+    drawSlab(shader, g_windowFrameTex, c - along * (fw / 2 + 0.05f), glm::vec3(0.1f, fh, 0.12f), s.windowRotY, glm::vec2(1.0f));
+    drawSlab(shader, g_windowFrameTex, c, glm::vec3(0.05f, fh, 0.06f), s.windowRotY, glm::vec2(1.0f));            // vertical bar
+    drawSlab(shader, g_windowFrameTex, c + up * 0.25f, glm::vec3(fw, 0.05f, 0.06f), s.windowRotY, glm::vec2(1.0f)); // cross bar
+    drawSlab(shader, g_windowFrameTex, c - up * (fh / 2 + 0.12f) + in * 0.08f, glm::vec3(fw + 0.35f, 0.05f, 0.22f), s.windowRotY, glm::vec2(1.0f)); // sill
 }
 
 // =====================================================================================================
@@ -872,10 +916,9 @@ int main()
 
     // ---- shaders : Lab 4 Template -> Shader ourShader("model.vert", "model.frag"); ----
     Shader modelShader("model.vert", "model.frag");   // Lab 5 lighting shader
-    Shader lampShader("lamp.vert", "lamp.frag");      // Lab 5 light-cube shader
-    Shader uiShader("ui.vert", "ui.frag");            // Lab 3 2D shader
+    Shader uiShader("ui.vert", "ui.frag");            // Lab 3 2D shader (buttons + the window glass)
 
-    // ---- cube (floor / walls / lamp cubes) : Lab 5 6_multiple_lights.cpp (exact vertices) ----
+    // ---- cube (floor / walls / window frame) : Lab 5 6_multiple_lights.cpp (exact vertices) ----
     float vertices[] = {
         // positions          // normals           // texture coords
          -0.5f,  -0.5f,  -0.5f,   0.0f,   0.0f,  -1.0f,   0.0f,   0.0f,
@@ -938,16 +981,6 @@ int main()
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(6 * sizeof(float)));
     glEnableVertexAttribArray(2);
 
-    // second, configure the light's VAO (VBO stays the same; the light is also a 3D cube)
-    unsigned int lightCubeVAO;
-    glGenVertexArrays(1, &lightCubeVAO);
-    glBindVertexArray(lightCubeVAO);
-
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    // note that we only need the position for the lamp: we skip the other attributes
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)0);
-    glEnableVertexAttribArray(0);
-
     // ---- 2D button quad : Lab 3 main.cpp (VAO + VBO + EBO, indices) ----
     // Lab 3 vertex = position + colour; here position + texture coordinate (Lab 5 textures recap)
     float quadVertices[] = {
@@ -984,12 +1017,20 @@ int main()
         TextureFromFile("btn_side.png", "ui"),
         TextureFromFile("btn_persp.png", "ui")
     };
+    unsigned int soundTex = TextureFromFile("btn_sound.png", "ui");    // 5th button: sound on
+    unsigned int mutedTex = TextureFromFile("btn_muted.png", "ui");    //             muted
     unsigned int hintTex = TextureFromFile("hint_interact.png", "ui");
+    unsigned int moonTex = TextureFromFile("moon_window.png", "textures");          // night sky + moon
+    g_windowFrameTex = TextureFromFile("dark_paneled_wood.jpg", "textures");
 
     // ---- imported models : Lab 4 Template -> Model ourModel("models/backpack/backpack.obj"); ----
     std::cout << "Loading the haunted house (23 models + player)...\n";
     buildScenes();
-    Model playerModel("models/cyborg/cyborg.obj");   // REQUIREMENT: "a model for the player is required"
+    // REQUIREMENT: "a model for the player is required" -> a simple textured human in 3 parts
+    // (body + arm + leg; the arm and leg are drawn twice, left and right, so they can swing)
+    Model humanBody("models/simple_human/human_body.obj");
+    Model humanArm("models/simple_human/human_arm.obj");
+    Model humanLeg("models/simple_human/human_leg.obj");
     resetCamera();
 
     // >>> OUTSIDE LAB #11 : BONUS - load the 7 sound effects, start the background music
@@ -1008,7 +1049,7 @@ int main()
         "Controls:\n"
         "  W/S forward/back   A/D left/right   Arrow keys turn   Left Shift = run\n"
         "  Hold RIGHT mouse button + move mouse to look around   Scroll = zoom\n"
-        "  E interact   H horror effect   F flashlight   L lamp colour\n"
+        "  E interact   H horror effect   F flashlight   L lamp colour   M mute\n"
         "  1 Top  2 Front  3 Side  4 Perspective (again = 1st/3rd person)   or click the buttons\n"
         "  F1 Haunted Parlor   F2 Master Bedroom   R reset   Esc quit\n\n";
 
@@ -1147,44 +1188,60 @@ int main()
 
         // ---- the player model (hidden in first person: the camera IS the player's eyes) ----
         bool firstPersonView = (g_viewMode == VIEW_PERSPECTIVE || g_activeObject >= 0) && !g_thirdPerson;
+        // Simple human = body + 2 arms + 2 legs. Each limb hangs from its joint: the joint matrix is the
+        // body matrix * translate(joint) * rotate(swing)  (Lab 4 orbiting cube: a matrix built on top of
+        // another one). Swing = Lab 2 wave  sin(t * speed) * amount, only while walking.
         if (!firstPersonView)
         {
-            glm::mat4 model = glm::mat4(1.0f);
-            model = glm::translate(model, glm::vec3(g_cameraPos.x, 0.0f, g_cameraPos.z));
-            model = glm::rotate(model, glm::radians(90.0f - g_yaw), WORLD_UP);   // face where we look
-            model = glm::scale(model, glm::vec3(0.48f));                          // 3.75 units -> 1.8 m
-            modelShader.setMat4("model", model);
+            glm::mat4 body = glm::mat4(1.0f);
+            body = glm::translate(body, glm::vec3(g_cameraPos.x, 0.0f, g_cameraPos.z));
+            body = glm::rotate(body, glm::radians(90.0f - g_yaw), WORLD_UP);    // face where we look
+            modelShader.setMat4("model", body);
             modelShader.setVec3("tint", glm::vec3(1.0f));
-            playerModel.Draw(modelShader);
+            humanBody.Draw(modelShader);
+
+            float swing = g_playerMoving ? std::sin(t * 9.0f) * 30.0f : 0.0f;  // degrees
+            for (int side = -1; side <= 1; side += 2)                           // left (-1) and right (+1)
+            {
+                glm::mat4 arm = glm::translate(body, glm::vec3(side * 0.255f, 1.42f, 0.0f));   // shoulder
+                arm = glm::rotate(arm, glm::radians(side * swing), glm::vec3(1.0f, 0.0f, 0.0f));
+                modelShader.setMat4("model", arm);
+                humanArm.Draw(modelShader);
+
+                glm::mat4 leg = glm::translate(body, glm::vec3(side * 0.095f, 0.92f, 0.0f));   // hip
+                leg = glm::rotate(leg, glm::radians(-side * swing), glm::vec3(1.0f, 0.0f, 0.0f));
+                modelShader.setMat4("model", leg);
+                humanLeg.Draw(modelShader);
+            }
         }
 
-        // ---------------- light-source cubes : Lab 5 (exact pattern) ----------------
-        lampShader.use();
-        lampShader.setMat4("projection", projection);
-        lampShader.setMat4("view", view);
-        glBindVertexArray(lightCubeVAO);
-        for (unsigned int i = 0; i < 4; i++)
-        {
-            glm::mat4 model = glm::mat4(1.0f);
-            model = glm::translate(model, g_lightPosNow[i]);
-            model = glm::rotate(model, t * glm::radians(45.0f), glm::normalize(glm::vec3(1.0f, 1.0f, 0.0f)));  // Lab 4 spinning cube
-            model = glm::scale(model, glm::vec3(i < 2 ? 0.06f : 0.12f));          // a smaller cube
-            lampShader.setMat4("model", model);
-            lampShader.setVec3("lightColor", g_lightColorNow[i]);
-            glDrawArrays(GL_TRIANGLES, 0, 36);
-        }
-
-        // ---------------- 2D buttons + interaction hint : Lab 3 ----------------
-        glClear(GL_DEPTH_BUFFER_BIT);               // draw the 2D buttons on top of the 3D scene
+        // ---------------- moonlit window glass ----------------
+        // The window is the moon light's source, so like Lab 5's lamp cube it is drawn WITHOUT lighting:
+        // the Lab 3 textured-quad shader with u_Transform = projection * view * model (Lab 4 MVP).
         uiShader.use();
         uiShader.setInt("u_Texture", 0);
         glActiveTexture(GL_TEXTURE0);
         glBindVertexArray(quadVAO);
-        for (int i = 0; i < 4; i++)
+        {
+            glm::mat4 model = glm::mat4(1.0f);
+            model = glm::translate(model, scene.windowPos);
+            model = glm::rotate(model, glm::radians(scene.windowRotY), WORLD_UP);  // quad faces into the room
+            model = glm::translate(model, glm::vec3(0.0f, 0.0f, 0.005f));          // just in front of the wall
+            model = glm::scale(model, glm::vec3(WINDOW_W, WINDOW_H, 1.0f));
+            uiShader.setMat4("u_Transform", projection * view * model);
+            uiShader.setFloat("u_Highlight", 0.0f);
+            glBindTexture(GL_TEXTURE_2D, moonTex);
+            glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+        }
+
+        // ---------------- 2D buttons + interaction hint : Lab 3 ----------------
+        glClear(GL_DEPTH_BUFFER_BIT);               // draw the 2D buttons on top of the 3D scene
+        for (int i = 0; i < 5; i++)                 // 4 view buttons + MUTE
         {
             uiShader.setMat4("u_Transform", buttonTransform(i));
             uiShader.setFloat("u_Highlight", (i == g_viewMode) ? 0.35f : 0.0f);   // active button = yellow
-            glBindTexture(GL_TEXTURE_2D, buttonTex[i]);
+            if (i < 4) glBindTexture(GL_TEXTURE_2D, buttonTex[i]);
+            else glBindTexture(GL_TEXTURE_2D, g_soundMuted ? mutedTex : soundTex);
             glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
         }
         if (g_hoverObject >= 0)                     // "Press E" only when in range AND looking at it
@@ -1206,9 +1263,9 @@ int main()
             else if (g_hoverObject >= 0) status = " | Press E: " + scene.objects[g_hoverObject].label;
             char title[512];
             std::snprintf(title, sizeof(title),
-                "Haunted House | %s (F1/F2) | View: %s | Horror(H): %s | Flashlight(F): %s | Lamps(L): %s%s",
+                "Haunted House | %s (F1/F2) | View: %s | Horror(H): %s | Flashlight(F): %s | Lamps(L): %s | Sound(M): %s%s",
                 scene.name.c_str(), viewName.c_str(), g_horror ? "ON" : "OFF",
-                g_flashlightOn ? "ON" : "OFF", LAMP_NAMES[g_lampMode], status.c_str());
+                g_flashlightOn ? "ON" : "OFF", LAMP_NAMES[g_lampMode], g_soundMuted ? "MUTED" : "ON", status.c_str());
             glfwSetWindowTitle(window, title);
             lastTitleUpdate = currentFrame;
         }
@@ -1219,7 +1276,6 @@ int main()
 
     // de-allocate all resources once they've outlived their purpose (Lab 5)
     glDeleteVertexArrays(1, &cubeVAO);
-    glDeleteVertexArrays(1, &lightCubeVAO);
     glDeleteBuffers(1, &VBO);
     glDeleteVertexArrays(1, &quadVAO);
     glDeleteBuffers(1, &quadVBO);

@@ -25,6 +25,7 @@ Windows built-in `winmm` for the bonus sounds.
 | H | Horror effect on/off |
 | F | Flashlight (spot light) on/off |
 | L | Lamp colour: warm, green, blue, off |
+| M or click the 5th button | Mute / unmute all sound |
 | F1 / F2 | Haunted Parlor / Master Bedroom (any time, any order) |
 | R | Reset the player |
 | Esc | Quit |
@@ -34,16 +35,16 @@ Windows built-in `winmm` for the bonus sounds.
 | Requirement | Where (main.cpp) | Lab code |
 | --- | --- | --- |
 | 2 scenes, ≥ 8 different textured models each, no repeats, own model matrix | Part B `buildScenes()`: parlor has 11 models, bedroom has 12 | Lab 4 `Model` / `model = translate…scale` |
-| Ground + boundaries | Part J `drawRoom()` (floor, walls, ceiling); Part H boundary checks | Lab 5 cube; Lab 3 Extra boundary check |
+| Ground + boundaries | Part J `drawRoom()` (floor, walls, ceiling, moonlit window); Part H boundary checks | Lab 5 cube; Lab 3 Extra boundary check |
 | W/S, A/D, arrows, time-based | Part H `processInput()` | Lab 4 `Lab4Camera.cpp` |
 | 1st and 3rd person (upper body visible) | Part F `getPlayerCamera()` | Lab 4 `lookAt` |
 | Top / Front / Side / Perspective buttons | Part F button quads + hit test; render loop ortho cameras | Lab 3 EBO quad, `pointInTriangle`, cursor → NDC; Lab 4 `glm::ortho` |
-| 3 light types in shaders, changing | Part I `setLights()` + `model.frag`: moonlight (directional), 4 point lights (candles/chandelier, ghost orbs), flashlight (spot). Flicker, orbit and horror red happen automatically; F and L keys | Lab 5 `6_multiple_lights` |
+| 3 light types in shaders, changing | Part I `setLights()` + `model.frag`: moonlight (directional, the main light; it shines in through a window that shows the moon), 4 point lights (candles/chandelier, ghost orbs), flashlight (spot). Flicker, orbit and horror red happen automatically; F and L keys | Lab 5 `6_multiple_lights` |
 | 4 interactive objects per scene, range + angle, auto camera, several animation types, reset | Part E `findInteractable()`, `startInteraction()`, `applyAnim()`. Animations: ROTATE, TRANSLATE, SCALE, COLOUR | Lab 5 spot-light `dot > cos(angle)` test; Lab 2/4 transforms |
-| Player model | Render loop: player drawn under the camera, hidden in 1st person | Lab 4 `Model` |
+| Player model | A simple textured human imported as 3 OBJ parts (body, arm, leg). Drawn under the camera, hidden in 1st person; arms and legs swing while walking | Lab 4 `Model`, Lab 4 matrix-on-matrix (orbiting cube), Lab 2 `sin(t)` |
 | Scene switching | Part D `switchScene()` | Lab 4 `keyCallback` |
 | Horror toggle: shake, lights, objects move by themselves | `g_horror` / `g_horrorAmount`, shake in render loop, `setLights()`, `horror` anims in `buildScenes()` | Lab 2 `sin(t)` |
-| Bonus: 5 sound effects | `sound.h`. Seven sounds: music, footsteps, wall bump, interaction, view change, horror, scene switch | none (outside lab) |
+| Bonus: 5 sound effects | `sound.h`. Seven sounds: music, footsteps, wall bump, interaction, view change, horror, scene switch. A 5th on-screen button (or M) mutes them | none (outside lab); the mute button reuses the Lab 3 button code |
 
 Interactive objects:
 - **Parlor:** marble bust (translate), ornate mirror (colour), grandfather clock (scale), rocking chair (rotate).
@@ -59,7 +60,7 @@ Outside-lab code, counted as non-blank, non-comment code lines:
 
 | # | What | Lines |
 | --- | --- | --- |
-| 1 | Scene / SceneObject / Anim structs + `addObject` / `makeInteractive` helpers | 46 |
+| 1 | Scene / SceneObject / Anim structs (+ window position) + `addObject` / `makeInteractive` helpers | 48 |
 | 2 | Keep the player on the floor (y fixed) | 1 |
 | 3 | Third-person camera position, kept inside the room | 6 |
 | 4 | Which orthographic camera each view button uses | 20 |
@@ -69,18 +70,16 @@ Outside-lab code, counted as non-blank, non-comment code lines:
 | 8 | `uvScale` texture tiling (model.vert + 2 lines in main.cpp) | 4 |
 | 9 | mesh.h: use the diffuse map as specular when a model has none | 2 |
 | 10 | model.h: `aiProcess_PreTransformVertices` flag | 3 |
-| 11 | BONUS sounds (`sound.h` + `soundPlay` calls) | 43 |
+| 11 | BONUS sounds (`sound.h` + `soundPlay` calls + mute) | 51 |
 | 12 | Scene switching | 8 |
 
 | Scope | Code lines | Outside lab | % |
 | --- | --- | --- | --- |
-| `main.cpp` | 789 | 155 | **19.6 %** |
-| `main.cpp` without the bonus sounds (#11) | 771 | 137 | **17.8 %** |
-| Whole project (main.cpp, sound.h, mesh.h, model.h, shader.h, 6 shaders) | 1328 | 187 | **14.1 %** |
+| `main.cpp` | 824 | 163 | **19.8 %** |
+| `main.cpp` without the bonus sounds (#11) | 800 | 139 | **17.4 %** |
+| Whole project (main.cpp, sound.h, mesh.h, model.h, shader.h, 4 shaders) | 1349 | 197 | **14.6 %** |
 
 ## Assets
 
 - **Furniture models and floor/wall textures:** [Poly Haven](https://polyhaven.com), CC0 (public domain), 1k textures.
-- **Player model:** `cyborg.obj` from the LearnOpenGL resources (see `models/cyborg/LICENSE.txt`).
-  Its license says **"For Personal Use Only"**. Replace it before any public or commercial use.
-- **UI button images and sounds:** generated for this project (no third-party content).
+- **Player model (`models/simple_human/`), moon-window picture, UI button images and sounds:** generated for this project (no third-party content).

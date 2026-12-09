@@ -173,8 +173,6 @@
   <ItemGroup>
     <None Include="lib\assimp-vc143-mt.exp" />
     <None Include="lib\unit.exp" />
-    <None Include="lamp.frag" />
-    <None Include="lamp.vert" />
     <None Include="model.frag" />
     <None Include="model.vert" />
     <None Include="ui.frag" />

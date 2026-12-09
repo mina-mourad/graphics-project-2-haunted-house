@@ -31,9 +31,12 @@ inline void soundLoad(const std::string& file, const std::string& alias)
     mciSendStringA(cmd.c_str(), NULL, 0, NULL);
 }
 
+static bool g_soundMuted = false;   // MUTE button / M key: when true nothing is played
+
 // play from the start (loop = keep repeating, used for music and footsteps)
 inline void soundPlay(const std::string& alias, bool loop = false)
 {
+    if (g_soundMuted) return;
     std::string cmd = "play " + alias + " from 0" + (loop ? " repeat" : "");
     mciSendStringA(cmd.c_str(), NULL, 0, NULL);
 }
