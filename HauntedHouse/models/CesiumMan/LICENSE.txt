@@ -1,0 +1,10 @@
+CesiumMan - from the Khronos glTF Sample Assets
+https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CesiumMan
+
+(c) 2017, Cesium. Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/legalcode
+The Cesium logo on the texture is a Cesium trademark (non-copyrightable logo).
+
+Change made for this project: one frame of the model's own walk animation was baked into a
+static mesh (legs set to the model's rest pose) and saved as OBJ, because the course's Model
+class (Lab 4) loads static meshes only.

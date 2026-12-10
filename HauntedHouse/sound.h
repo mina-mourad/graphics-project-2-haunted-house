@@ -7,7 +7,7 @@
 //   (bump), object interaction (creak), camera views (whoosh), horror toggle (horror),
 //   switching between scenes (door).
 // LAB CODE    : none - no lab covered audio.
-// >>> OUTSIDE LAB #11 (BONUS) - this whole file (3 small functions).
+// >>> OUTSIDE LAB #11 (BONUS) - this whole file (4 small functions).
 //   Uses the Windows built-in "winmm" library (mciSendString), so nothing extra has to be
 //   installed. The project description allows this: "You may use any additional libraries."
 //   "type mpegvideo" lets several sounds play at the same time and supports "repeat" (loop).
@@ -45,6 +45,14 @@ inline void soundStop(const std::string& alias)
 {
     std::string cmd = "stop " + alias;
     mciSendStringA(cmd.c_str(), NULL, 0, NULL);
+}
+
+// MUTE button / M key: stop the music and footsteps, and block every other sound until unmuted
+inline void soundToggleMute()
+{
+    g_soundMuted = !g_soundMuted;
+    if (g_soundMuted) { soundStop("ambience"); soundStop("footsteps"); }
+    else soundPlay("ambience", true);
 }
 
 #endif

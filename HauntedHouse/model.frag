@@ -14,8 +14,8 @@
 //               Lab 2 - main.cpp fragment shader: FragColor = vec4(vColor, 1.0) * u_Tint;
 //               -> reused as "tint" to recolour an object (colour-change interaction).
 // In the project:
-//   dirLight       = pale blue MOONLIGHT through the broken windows
-//   pointLights[4] = 2 candle / oil lamps + 2 floating "ghost orbs" (they flicker & move)
+//   dirLight       = pale blue MOONLIGHT coming in through the window (main light)
+//   pointLights[1] = the imported LAMP of the room (L key = brightness, flickers by itself)
 //   spotLight      = the player's FLASHLIGHT
 // OUTSIDE LAB : nothing in this file except the struct field names (Lab 4 naming).
 // =====================================================================================
@@ -62,7 +62,7 @@ struct SpotLight {
     vec3 specular;
 };
 
-#define NR_POINT_LIGHTS 4
+#define NR_POINT_LIGHTS 1      // Lab 5: 4 -> one lamp per room
 
 in vec3 FragPos;
 in vec3 Normal;
