@@ -169,6 +169,10 @@
     <ClInclude Include="shader.h" />
     <ClInclude Include="sound.h" />
     <ClInclude Include="stb_image.h" />
+    <ClInclude Include="globals_scene.h" />
+    <ClInclude Include="camera_interaction.h" />
+    <ClInclude Include="views_input.h" />
+    <ClInclude Include="lighting_room.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="lib\assimp-vc143-mt.exp" />
