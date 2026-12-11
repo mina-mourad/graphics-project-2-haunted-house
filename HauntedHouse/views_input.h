@@ -1,72 +1,45 @@
 #pragma once
-// views_input.h - PART F (view buttons + hit test), PART G (GLFW callbacks), PART H (processInput + boundaries).
-// Lab 3 (buttons, cursor -> NDC, pointInTriangle, boundary check); Lab 4 (ortho, keyCallback, mouse look).
-// Moved out of main.cpp (commit ec84ced); the third-person camera and the boundary lines were later
-// simplified (from Ahmed's branch). Only valid when included from main.cpp.
-// =====================================================================================================
-// PART F - VIEW BUTTONS (Top / Front / Side / Perspective)
-// REQUIREMENT : Camera: "First-Person Perspective (the camera is the player's eyes) and Third-Person
-//               Perspective (the camera floats behind or over the shoulder of the player - the upper
-//               part of the player is visible)."
-//               View buttons: "Top - the scene from directly above, Front - from the front, Side - from
-//               the side, Perspective - the camera toggles between two perspective views."
-//               "The screen must show four separate buttons ... Each view must frame the whole scene.
-//               The player must also be able to return to normal navigation, and we must be able to
-//               move the player normally in every view."
-// LAB CODE    : Lab 4 - Lab4Camera.cpp
-//   EXACT LAB : glm::mat4 view = glm::lookAt(g_cameraPos, g_cameraPos + g_cameraFront, g_cameraUp);
-//               float orthoHalfH = g_orthoHalfHeight;  float orthoHalfW = g_orthoHalfHeight * aspect;
-//               glm::mat4 projection = glm::ortho(-orthoHalfW, orthoHalfW, -orthoHalfH, orthoHalfH, NEAR_PLANE, FAR_PLANE);
-//               //glm::mat4 projection = glm::perspective(glm::radians(g_fov), aspect, NEAR_PLANE, FAR_PLANE);
-// OUTSIDE LAB : #3 third-person camera placement; #4 which ortho camera each button uses.
-//   Top/Front/Side use the Lab 4 ORTHOGRAPHIC projection sized to the room, so the whole scene is
-//   framed. The ortho camera sits just inside a wall / under the ceiling, so that wall is behind it.
-//   WASD still moves the player in every view (the player model is drawn in those views).
-// =====================================================================================================
+
 void selectView(int view)
 {
-    // >>> OUTSIDE LAB #4
+    // pressing 4 while already in perspective toggles 1st/3rd person
     if (view == VIEW_PERSPECTIVE && g_viewMode == VIEW_PERSPECTIVE)
     {
-        g_thirdPerson = !g_thirdPerson;      // 4 again = toggle first / third person
+        g_thirdPerson = !g_thirdPerson;
     }
-    g_viewMode = view;                       // 4 from Top/Front/Side = back to normal navigation
-    // <<< OUTSIDE LAB #4
+    g_viewMode = view;
 }
 
-// the normal-navigation camera (first or third person) -> eye + target
 void getPlayerCamera(glm::vec3& eye, glm::vec3& target)
 {
-    if (!g_thirdPerson)                      // first person: Lab 4 lookAt(pos, pos + front, up)
+    if (!g_thirdPerson)
     {
         eye = g_cameraPos;
         target = g_cameraPos + g_cameraFront;
         return;
     }
-    // >>> OUTSIDE LAB #3 : 2 m behind the player and 0.4 m above, looking where the player looks
+
+    // keep third-person camera inside the room
     eye = g_cameraPos - g_cameraFront * 2.0f + glm::vec3(0.0f, 0.4f, 0.0f);
-    float maxX = g_scenes[g_currentScene].halfX - 0.2f;      // stay inside the room (Lab 3 boundary-check style)
+    float maxX = g_scenes[g_currentScene].halfX - 0.2f;
     float maxZ = g_scenes[g_currentScene].halfZ - 0.2f;
     float maxY = g_scenes[g_currentScene].height - 0.2f;
     if (eye.x < -maxX) eye.x = -maxX;
     if (eye.x >  maxX) eye.x =  maxX;
     if (eye.z < -maxZ) eye.z = -maxZ;
     if (eye.z >  maxZ) eye.z =  maxZ;
-    if (eye.y < 0.3f) eye.y = 0.3f;                          // looking up: stay above the floor
-    if (eye.y > maxY) eye.y = maxY;                          // looking down: stay under the ceiling
-    target = g_cameraPos + g_cameraFront;                    // look forward like in 1st person
-    // <<< OUTSIDE LAB #3
+    if (eye.y < 0.3f) eye.y = 0.3f;
+    if (eye.y > maxY) eye.y = maxY;
+    target = g_cameraPos + g_cameraFront;
+
 }
 
-// ---- the 2D button quad (used for drawing AND for mouse clicks) ----
-// LAB CODE : Lab 3 - circleTransform = glm::translate(...); circleTransform = glm::scale(...);
 glm::mat4 buttonTransform(int i)
 {
     glm::mat4 transform = glm::translate(glm::mat4(1.0f), glm::vec3(-0.80f + i * 0.31f, 0.92f, 0.0f));
     return glm::scale(transform, glm::vec3(0.29f, 0.09f, 1.0f));
 }
 
-// LAB CODE : Lab 3 - main.cpp -> triSign() and pointInTriangle()  (copied exactly)
 float triSign(glm::vec2 p1, glm::vec2 p2, glm::vec2 p3)
 {
     return (p1.x - p3.x) * (p2.y - p3.y) - (p2.x - p3.x) * (p1.y - p3.y);
@@ -83,31 +56,16 @@ bool pointInTriangle(glm::vec2 pt, glm::vec2 a, glm::vec2 b, glm::vec2 c)
     return !(hasNeg && hasPos);
 }
 
-// =====================================================================================================
-// PART G - INPUT CALLBACKS
-// REQUIREMENT : keyboard keys for: views (1-4), interaction (E), horror toggle (H), lights (F, L),
-//               scenes (F1/F2). Mouse can also press the on-screen buttons.
-// LAB CODE    : Lab 4 - Lab4Camera.cpp -> framebufferSizeCallback, mouseButtonCallback (right button
-//               = mouse look), cursorPosCallback, scrollCallback, keyCallback (switch on key)
-//               Lab 3 - main.cpp -> mouseButtonCallback (left button) + cursor -> NDC + pointInTriangle
-// EXACT LAB 3 :
-//   glm::vec2 cursorNDC((2.0f * (float)mouseX) / screenW - 1.0f, 1.0f - (2.0f * (float)mouseY) / screenH);
-//   glm::vec2 a = glm::vec2(triangleTransform * glm::vec4(cornerA, 0.0f, 1.0f));
-//   bool hovering = pointInTriangle(cursorNDC, a, b, c);
-// EXACT LAB 4 :
-//   void keyCallback(...) { if (action != GLFW_PRESS) return; switch (key) { case GLFW_KEY_ESCAPE: ...
-//       case GLFW_KEY_F: g_wireframe = !g_wireframe; ...   case GLFW_KEY_R: resetCamera(); break; } }
-// =====================================================================================================
-void framebufferSizeCallback(GLFWwindow* /*window*/, int width, int height)
+void framebufferSizeCallback(GLFWwindow*, int width, int height)
 {
     g_screenWidth = width;
     g_screenHeight = height;
     glViewport(0, 0, width, height);
 }
 
-void mouseButtonCallback(GLFWwindow* window, int button, int action, int /*mods*/)
+void mouseButtonCallback(GLFWwindow* window, int button, int action, int)
 {
-    // Lab 3: LEFT click -> on-screen buttons (two triangles per button quad)
+
     if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS)
     {
         double mouseX, mouseY;
@@ -129,7 +87,6 @@ void mouseButtonCallback(GLFWwindow* window, int button, int action, int /*mods*
         }
     }
 
-    // Lab 4: RIGHT button held -> mouse look
     if (button != GLFW_MOUSE_BUTTON_RIGHT) return;
 
     if (action == GLFW_PRESS) {
@@ -143,7 +100,7 @@ void mouseButtonCallback(GLFWwindow* window, int button, int action, int /*mods*
     }
 }
 
-void cursorPosCallback(GLFWwindow* /*window*/, double xpos, double ypos)
+void cursorPosCallback(GLFWwindow*, double xpos, double ypos)
 {
     if (!g_mouseLookActive || g_activeObject >= 0) return;
 
@@ -165,20 +122,20 @@ void cursorPosCallback(GLFWwindow* /*window*/, double xpos, double ypos)
     updateCameraVectors();
 }
 
-void scrollCallback(GLFWwindow* /*window*/, double /*xoffset*/, double yoffset)
+void scrollCallback(GLFWwindow*, double, double yoffset)
 {
     g_fov -= static_cast<float>(yoffset) * 2.0f;
     g_fov = glm::clamp(g_fov, 10.0f, 100.0f);
 }
 
-void keyCallback(GLFWwindow* window, int key, int /*scancode*/, int action, int /*mods*/)
+void keyCallback(GLFWwindow* window, int key, int, int action, int)
 {
     if (action != GLFW_PRESS) return;
 
     switch (key) {
     case GLFW_KEY_ESCAPE: glfwSetWindowShouldClose(window, true); break;
-    case GLFW_KEY_R:      resetCamera(); break;
-    // view buttons
+    case GLFW_KEY_R: resetCamera(); break;
+
     case GLFW_KEY_1:
         selectView(VIEW_TOP);
         break;
@@ -191,49 +148,26 @@ void keyCallback(GLFWwindow* window, int key, int /*scancode*/, int action, int 
     case GLFW_KEY_4:
         selectView(VIEW_PERSPECTIVE);
         break;
-    // interaction
+
     case GLFW_KEY_E:
         startInteraction();
         break;
-    // horror effect toggle (any scene, any time)
+
     case GLFW_KEY_H:
         g_horror = !g_horror;
         break;
-    // lights change with keys (Lab 4: case GLFW_KEY_F: g_wireframe = !g_wireframe;)
-    case GLFW_KEY_F:      g_flashlightOn = !g_flashlightOn; break;
-    case GLFW_KEY_L:      g_lampMode = (g_lampMode + 1) % 4; break;   // lamp: bright / dim / very dim / off
-    // scenes
-    case GLFW_KEY_F1:     switchScene(0); break;
-    case GLFW_KEY_F2:     switchScene(1); break;
+
+    case GLFW_KEY_F: g_flashlightOn = !g_flashlightOn; break;
+    case GLFW_KEY_L: g_lampMode = (g_lampMode + 1) % 4; break;
+
+    case GLFW_KEY_F1: switchScene(0); break;
+    case GLFW_KEY_F2: switchScene(1); break;
     }
 }
 
-// =====================================================================================================
-// PART H - KEYBOARD NAVIGATION + BOUNDARIES
-// REQUIREMENT : "W/S forward/backward, A/D left/right, Arrow keys turn the view left, right, up, and
-//               down." "Movement must be time-based, so speed stays the same at any frame rate."
-//               "Each scene has boundaries meaning that the player cannot move outside of these
-//               boundaries (left, right, forward and backward)."
-// LAB CODE    : Lab 4 - Lab4Camera.cpp -> processInput()  (exact, E/Q fly up/down removed because E
-//               is the interaction key and the player walks on the floor)
-//               Lab 3 - Lab3ExtraNotes.cpp -> boundary check
-// EXACT LAB 4 :
-//   float speed = MOVE_SPEED * deltaTime;
-//   if (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS) speed *= SPRINT_MULTIPLIER;
-//   if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) g_cameraPos += g_cameraFront * speed;
-//   if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) g_cameraPos -= g_cameraFront * speed;
-//   if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) g_cameraPos += g_cameraRight * speed;
-//   if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) g_cameraPos -= g_cameraRight * speed;
-//   float turn = ARROW_TURN_SPEED * deltaTime;  bool turned = false;
-//   if (glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS) { g_yaw -= turn; turned = true; } ...
-//   if (turned) { clampPitch(); updateCameraVectors(); }
-// EXACT LAB 3 :
-//   if (posX <= -1.0f || posX >= 1.0f || posY <= -1.0f || posY >= 1.0f) { ... }
-// OUTSIDE LAB : #2 keep the eyes at EYE_HEIGHT (walking, not flying)
-// =====================================================================================================
 void processInput(GLFWwindow* window, float deltaTime)
 {
-    if (g_activeObject >= 0) return;         // the camera is busy with an interaction
+    if (g_activeObject >= 0) return;
 
     float speed = MOVE_SPEED * deltaTime;
     if (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS)
@@ -243,7 +177,7 @@ void processInput(GLFWwindow* window, float deltaTime)
     if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) g_cameraPos -= g_cameraFront * speed;
     if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) g_cameraPos += g_cameraRight * speed;
     if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) g_cameraPos -= g_cameraRight * speed;
-    g_cameraPos.y = EYE_HEIGHT;              // [OUTSIDE LAB #2] walk on the floor
+    g_cameraPos.y = EYE_HEIGHT;
 
     float turn = ARROW_TURN_SPEED * deltaTime;
     bool turned = false;
@@ -256,7 +190,6 @@ void processInput(GLFWwindow* window, float deltaTime)
         updateCameraVectors();
     }
 
-    // boundaries (Lab 3 extra notes style): left, right, forward, backward walls of the room
     float limitX = g_scenes[g_currentScene].halfX - 0.35f;
     float limitZ = g_scenes[g_currentScene].halfZ - 0.35f;
     if (g_cameraPos.x <= -limitX) g_cameraPos.x = -limitX;
@@ -264,4 +197,3 @@ void processInput(GLFWwindow* window, float deltaTime)
     if (g_cameraPos.z <= -limitZ) g_cameraPos.z = -limitZ;
     if (g_cameraPos.z >= limitZ)  g_cameraPos.z = limitZ;
 }
-

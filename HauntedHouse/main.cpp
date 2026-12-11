@@ -1,60 +1,3 @@
-// =====================================================================================================
-//  DMET 502 Computer Graphics - Winter 2026 - Project 2: 3D World Navigation
-//  THEME : "The Abandoned Haunted House"
-//          Scene 1 = The Haunted Parlor (living room)      Scene 2 = The Abandoned Master Bedroom
-// =====================================================================================================
-//  HOW THIS FILE IS DOCUMENTED (for grading)
-//   Every part starts with a header block:
-//     REQUIREMENT : the sentence(s) of the project description that this part satisfies
-//     LAB CODE    : which lab file(s) the code is taken from
-//     EXACT LAB   : the original lab lines copied as comments, so they can be compared
-//     OUTSIDE LAB : what is NOT from any lab (the "missing" logic)
-//   Every line that is not from a lab is wrapped between
-//        // >>> OUTSIDE LAB #n ...        and        // <<< OUTSIDE LAB #n
-//   or, for a single line, ends with   // [OUTSIDE LAB #n]
-//
-//  LAB FILES USED
-//   Lab 2 : Template/main.cpp           -> sin(t) offsets / pulse, u_Tint colour multiply
-//   Lab 3 : main.cpp, Lab3ExtraNotes.cpp -> keyCallback, mouseButtonCallback, cursor -> NDC,
-//                                          triSign/pointInTriangle, EBO quad, u_Highlight,
-//                                          boundary check (posX <= -1 || posX >= 1 ...)
-//   Lab 4 : Lab4Camera.cpp              -> yaw/pitch camera, WASD + arrow keys (time based),
-//                                          lookAt, perspective/ortho, mouse look, scroll zoom,
-//                                          keyCallback switch, resetCamera
-//   Lab 4 : Template (3D models)        -> shader.h, mesh.h, model.h (Assimp), Model::Draw,
-//                                          "model = translate/scale ... ourModel.Draw(ourShader)"
-//   Lab 5 : 6_multiple_lights.cpp       -> dir + 4 point + spot light shader & uniforms,
-//                                          cube VBO/VAO with normals+uv,
-//                                          texture binding glActiveTexture/glBindTexture
-//
-//  OUTSIDE-LAB PARTS (short list - line count & percentage are in README.md)
-//   #1  Scene / SceneObject / Anim structs + addObject()/makeInteractive() helpers (data tables)
-//   #2  keep the player standing on the floor (y fixed)                                  (1 line)
-//   #3  third-person camera position (behind + above the player) kept inside the room
-//   #4  view buttons: which orthographic camera to use for Top / Front / Side
-//   #5  interaction system: range + viewing-angle test, camera fly-in/out, timer,
-//       flashlight follows the focus camera while interacting
-//   #6  applyAnim(): one function for rotate / translate / scale / colour animations
-//   #7  horror effect: fade in/out amount, camera-shake offsets, scary light values
-//   #8  (removed - the ceiling texture is no longer tiled)
-//   #9  mesh.h: use diffuse map as specular map when a model has none                   (2 lines)
-//   #10 model.h: aiProcess_PreTransformVertices flag                                     (1 flag)
-//   #11 (removed - the optional sound bonus is not in the project)
-//   #12 scene switching (F1 / F2) = load the chosen scene's start position
-//   #13 the light model glows brighter / darker with the lamp level (L key)              (1 line)
-//   #14 repeat one imported floor tile / wall segment over the floor and along the walls
-//   #15 additive blending: the moon picture is added to the imported window's glass       (3 lines)
-//   #16 (removed - the player model glides, no walk bob)
-//   #17 model.frag: fully see-through texture parts are not drawn (discard)              (shader)
-// =====================================================================================================
-//  CONTROLS
-//   W/S/A/D move   Arrow keys turn   Left Shift run   Right mouse + drag = look   Scroll = zoom
-//   E  interact (only when close enough AND looking at the object)
-//   1 TOP  2 FRONT  3 SIDE  4 PERSPECTIVE (press again = toggle 1st / 3rd person)  (or click buttons)
-//   H  horror effect on/off      F flashlight on/off      L lamp brightness (bright/dim/very dim/off)
-//   F1 Haunted Parlor   F2 Master Bedroom   R reset player   Esc quit
-// =====================================================================================================
-
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <iostream>
@@ -66,19 +9,17 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
-#include "shader.h"   // Lab 4 template (reads model.vert / model.frag from files)
-#include "model.h"    // Lab 4 template (Assimp -> Mesh list, TextureFromFile)
+#include "shader.h"
+#include "model.h"
 
 #include "globals_scene.h"
 #include "camera_interaction.h"
 #include "views_input.h"
 #include "lighting_room.h"
-// =====================================================================================================
-// MAIN
-// =====================================================================================================
+
 int main()
 {
-    // ---- window + OpenGL context : Lab 4 Lab4Camera.cpp main() (exact) ----
+
     if (!glfwInit()) return -1;
 
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
@@ -92,7 +33,7 @@ int main()
         return -1;
     }
     glfwMakeContextCurrent(window);
-    glfwSwapInterval(1);   // v-sync
+    glfwSwapInterval(1);
 
     glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
     glfwSetMouseButtonCallback(window, mouseButtonCallback);
@@ -105,17 +46,15 @@ int main()
         return -1;
     }
 
-    glfwGetFramebufferSize(window, &g_screenWidth, &g_screenHeight);   // Lab 4 Template main.cpp
+    glfwGetFramebufferSize(window, &g_screenWidth, &g_screenHeight);
     glViewport(0, 0, g_screenWidth, g_screenHeight);
     glEnable(GL_DEPTH_TEST);
 
-    // ---- shaders : Lab 4 Template -> Shader ourShader("model.vert", "model.frag"); ----
-    Shader modelShader("model.vert", "model.frag");   // Lab 5 lighting shader
-    Shader uiShader("ui.vert", "ui.frag");            // Lab 3 2D shader (buttons + the window glass)
+    Shader modelShader("model.vert", "model.frag");
+    Shader uiShader("ui.vert", "ui.frag");
 
-    // ---- cube (floor / walls / window frame) : Lab 5 6_multiple_lights.cpp (exact vertices) ----
     float vertices[] = {
-        // positions          // normals           // texture coords
+
          -0.5f,  -0.5f,  -0.5f,   0.0f,   0.0f,  -1.0f,   0.0f,   0.0f,
           0.5f,  -0.5f,  -0.5f,   0.0f,   0.0f,  -1.0f,   1.0f,   0.0f,
           0.5f,   0.5f,  -0.5f,   0.0f,   0.0f,  -1.0f,   1.0f,   1.0f,
@@ -166,24 +105,22 @@ int main()
     glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
 
     glBindVertexArray(cubeVAO);
-    // position attribute
+
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
-    // normal attribute
+
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(3 * sizeof(float)));
     glEnableVertexAttribArray(1);
-    // texture coords attribute
+
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(6 * sizeof(float)));
     glEnableVertexAttribArray(2);
 
-    // ---- 2D button quad : Lab 3 main.cpp (VAO + VBO + EBO, indices) ----
-    // Lab 3 vertex = position + colour; here position + texture coordinate (Lab 5 textures recap)
     float quadVertices[] = {
-        // positions            // texture coords (image top row = v 0)
-        -0.5f, -0.5f, 0.0f,     0.0f, 1.0f,   // 0 bottom left
-         0.5f, -0.5f, 0.0f,     1.0f, 1.0f,   // 1 bottom right
-         0.5f,  0.5f, 0.0f,     1.0f, 0.0f,   // 2 top right
-        -0.5f,  0.5f, 0.0f,     0.0f, 0.0f    // 3 top left
+
+        -0.5f, -0.5f, 0.0f,     0.0f, 1.0f,
+         0.5f, -0.5f, 0.0f,     1.0f, 1.0f,
+         0.5f,  0.5f, 0.0f,     1.0f, 0.0f,
+        -0.5f,  0.5f, 0.0f,     0.0f, 0.0f
     };
     GLuint quadIndices[] = {
         0, 1, 2,
@@ -205,38 +142,28 @@ int main()
     glEnableVertexAttribArray(1);
     glBindVertexArray(0);
 
-    // button label images (Lab 4 model.h TextureFromFile = stbi_load + glTexImage2D + mipmaps)
     unsigned int buttonTex[4] = {
         TextureFromFile("btn_top.png", "ui"),
         TextureFromFile("btn_front.png", "ui"),
         TextureFromFile("btn_side.png", "ui"),
         TextureFromFile("btn_persp.png", "ui")
     };
-    unsigned int moonTex = TextureFromFile("moon_window.png", "textures");          // night sky + moon
+    unsigned int moonTex = TextureFromFile("moon_window.png", "textures");
 
-    // ---- imported models : Lab 4 Template -> Model ourModel("models/backpack/backpack.obj"); ----
-    std::cout << "Loading the haunted house (2 x 8 furniture models, floor / wall / window per room, player)...\n";
+    std::cout << "Loading models...\n";
     buildScenes();
-    // REQUIREMENT: "a model for the player is required" -> an imported textured man
-    // ("Low Poly Man", Sketchfab, CC BY 4.0 - see models/CREDITS.md), the same model in both scenes
+
     Model playerModel("models/player/player.gltf");
     resetCamera();
 
-    // Lab 4: print the controls once
-    std::cout <<
-        "Controls:\n"
-        "  W/S forward/back   A/D left/right   Arrow keys turn   Left Shift = run\n"
-        "  Hold RIGHT mouse button + move mouse to look around   Scroll = zoom\n"
-        "  E interact   H horror effect   F flashlight   L lamp brightness\n"
-        "  1 Top  2 Front  3 Side  4 Perspective (again = 1st/3rd person)   or click the buttons\n"
-        "  F1 Haunted Parlor   F2 Master Bedroom   R reset   Esc quit\n\n";
+    std::cout << "Controls: WASD move, Shift run, Arrows/Right-Mouse look, Scroll zoom\n"
+              << "E interact, H horror, F flashlight, L lamp, 1-4 views, F1/F2 rooms, R reset, Esc quit\n\n";
 
     float lastFrame = static_cast<float>(glfwGetTime());
 
-    // =================================== RENDER LOOP ===================================
     while (!glfwWindowShouldClose(window))
     {
-        // Lab 4: per-frame time (time-based movement)
+
         float currentFrame = static_cast<float>(glfwGetTime());
         float deltaTime = currentFrame - lastFrame;
         lastFrame = currentFrame;
@@ -245,28 +172,26 @@ int main()
         processInput(window, deltaTime);
         Scene& scene = g_scenes[g_currentScene];
 
-        // >>> OUTSIDE LAB #5 / #7 : advance the interaction timer and the horror fade (0..1)
+        // update interaction timer and horror fade
         if (g_activeObject >= 0)
         {
             g_interactTime += deltaTime;
             if (g_interactTime >= 2.0f * FLY_TIME + ANIM_TIME)
             {
-                g_activeObject = -1;               // done -> object is back in its initial state
-                g_viewMode = VIEW_PERSPECTIVE;     // -> camera back to normal navigation
+                g_activeObject = -1;
+                g_viewMode = VIEW_PERSPECTIVE;
             }
         }
         if (g_horror){
-            g_horrorAmount += deltaTime * 0.7f;   // fade in over ~1.4 s
+            g_horrorAmount += deltaTime * 0.7f;
         }
         else {
-            g_horrorAmount -= deltaTime * 0.7f;   // fade out
+            g_horrorAmount -= deltaTime * 0.7f;
         }
         g_horrorAmount = glm::clamp(g_horrorAmount, 0.0f, 1.0f);
-        // <<< OUTSIDE LAB #5 / #7
 
-        // ---------------- camera: view + projection (Part F) ----------------
         float aspect = 1.0f;
-        if (g_screenHeight > 0)                    // a minimised window has height 0
+        if (g_screenHeight > 0)
         {
             aspect = static_cast<float>(g_screenWidth) / static_cast<float>(g_screenHeight);
         }
@@ -274,31 +199,31 @@ int main()
         getPlayerCamera(eye, target);
         glm::mat4 projection = glm::perspective(glm::radians(g_fov), aspect, NEAR_PLANE, FAR_PLANE);
 
+        // update interaction timer and horror fade
         if (g_activeObject >= 0)
         {
-            // >>> OUTSIDE LAB #5 : fly to the object's camera, stay, fly back (glm::mix = lerp)
+
             const SceneObject& o = scene.objects[g_activeObject];
             float k = 1.0f;
             if (g_interactTime < FLY_TIME)
             {
                 k = g_interactTime / FLY_TIME;
-            } 
+            }
             else if (g_interactTime > FLY_TIME + ANIM_TIME)
             {
                 k = 1.0f - (g_interactTime - FLY_TIME - ANIM_TIME) / FLY_TIME;
-            } 
+            }
             eye = glm::mix(eye, o.camPos, k);
             target = glm::mix(target, o.camTarget, k);
-            // <<< OUTSIDE LAB #5
+
         }
         else if (g_viewMode != VIEW_PERSPECTIVE)
         {
-            // >>> OUTSIDE LAB #4 : orthographic Top / Front / Side cameras; their position and size per room
-            // are set in buildScenes() so the whole room fits below the 4 buttons
+
             eye = scene.orthoEye[g_viewMode];
             if (g_viewMode == VIEW_TOP)
             {
-                target = eye + glm::vec3(0.0f, -1.0f, 0.0f); up = glm::vec3(0.0f, 0.0f, -1.0f); 
+                target = eye + glm::vec3(0.0f, -1.0f, 0.0f); up = glm::vec3(0.0f, 0.0f, -1.0f);
             }
             else if (g_viewMode == VIEW_FRONT)
             {
@@ -306,59 +231,42 @@ int main()
             }
             else if (g_viewMode == VIEW_SIDE)
             {
-                target = eye - scene.windowIn;     // Side: from the wall opposite the window, looking at it
+                target = eye - scene.windowIn;
             }
-            // <<< OUTSIDE LAB #4
-            float orthoHalfH = scene.orthoHalfH[g_viewMode];       // Lab 4: float orthoHalfH = g_orthoHalfHeight;
-            float orthoHalfW = orthoHalfH * aspect;               // Lab 4 (exact)
+
+            float orthoHalfH = scene.orthoHalfH[g_viewMode];
+            float orthoHalfW = orthoHalfH * aspect;
             projection = glm::ortho(-orthoHalfW, orthoHalfW, -orthoHalfH, orthoHalfH, NEAR_PLANE, FAR_PLANE);
         }
 
-        // >>> OUTSIDE LAB #7 : HORROR camera movement = the camera shakes (Lab 2 style sin offsets)
         glm::vec3 shake(std::sin(t * 37.0f) * 0.05f, std::sin(t * 51.0f) * 0.04f, std::cos(t * 43.0f) * 0.05f);
-        shake *= g_horrorAmount;                   // 0 = no shake, 1 = full horror
-        eye += shake;                              // eye and target move together: the view jiggles
+        shake *= g_horrorAmount;
+        eye += shake;
         target += shake;
-        // <<< OUTSIDE LAB #7
 
-        glm::mat4 view = glm::lookAt(eye, target, up);              // Lab 4
+        glm::mat4 view = glm::lookAt(eye, target, up);
 
-        // ---------------- clear (Lab 4), darker red sky during horror ----------------
         glm::vec3 clear = glm::mix(glm::vec3(0.02f, 0.02f, 0.03f), glm::vec3(0.08f, 0.0f, 0.0f), g_horrorAmount);
         glClearColor(clear.r, clear.g, clear.b, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        // ---------------- lit objects (Lab 5 lighting shader) ----------------
         modelShader.use();
         modelShader.setVec3("viewPos", eye);
         modelShader.setMat4("projection", projection);
         modelShader.setMat4("view", view);
-        glm::vec3 spotPos = g_cameraPos;           // Lab 5: camera.Position
-        glm::vec3 spotDir = g_cameraFront;         // Lab 5: camera.Front
-        // during an interaction the flashlight follows the focus camera, so the object is lit
-        if (g_activeObject >= 0) { 
-            spotPos = eye; spotDir = glm::normalize(target - eye); 
-        }   // [OUTSIDE LAB #5]
+        glm::vec3 spotPos = g_cameraPos;
+        glm::vec3 spotDir = g_cameraFront;
+
+        // update interaction timer and horror fade
+        if (g_activeObject >= 0) {
+            spotPos = eye; spotDir = glm::normalize(target - eye);
+        }
         setLights(modelShader, t, spotPos, spotDir);
 
         drawRoom(modelShader);
 
-        // ---------------------------------------------------------------------------------------------
-        // PART K - DRAW EVERY IMPORTED MODEL WITH ITS OWN MODEL MATRIX
-        // REQUIREMENT : "Place each model using its own model matrix (translation, rotation, and scale)."
-        //               Horror: "Object animations (for example: objects animate slowly on their own
-        //               without interaction)"  -> o.horror (the chandelier turns, the rocking chair
-        //               rocks, the armchair slides, the bed levitates, the wardrobe trembles)
-        // LAB CODE    : Lab 4 Template main.cpp (exact):
-        //                 glm::mat4 model = glm::mat4(1.0f);
-        //                 model = glm::translate(model, glm::vec3(0.0f, 0.0f, 0.0f));
-        //                 model = glm::scale(model, glm::vec3(1.0f));
-        //                 ourShader.setMat4("model", model);
-        //                 ourModel.Draw(ourShader);
-        //               Lab 5: model = glm::rotate(model, glm::radians(angle), glm::vec3(1.0f, 0.3f, 0.5f));
-        // ---------------------------------------------------------------------------------------------
         modelShader.setFloat("material.shininess", 32.0f);
-        float env = interactionEnvelope();
+        float env = getAnimStrength();
         for (int i = 0; i < (int)scene.objects.size(); i++)
         {
             SceneObject& o = scene.objects[i];
@@ -366,38 +274,35 @@ int main()
             glm::mat4 model = glm::mat4(1.0f);
             model = glm::translate(model, o.pos);
             model = glm::rotate(model, glm::radians(o.rotY), WORLD_UP);
-            model = applyAnim(model, o.horror, t, g_horrorAmount, tint);                     // [OUTSIDE LAB #6]
+            model = animateObject(model, o.horror, t, g_horrorAmount, tint);
             if (i == g_activeObject)
             {
-                model = applyAnim(model, o.interact, t, env, tint);     // [OUTSIDE LAB #6]
+                model = animateObject(model, o.interact, t, env, tint);
             }
-            model = glm::scale(model, glm::vec3(1.0f));                // the models are already in metres
+            model = glm::scale(model, glm::vec3(1.0f));
             if (i == scene.lampObject){
-                tint *= 1.0f + 1.2f * LAMP_LEVELS[g_lampMode]; 
-            }        // [OUTSIDE LAB #13] light model glows (L)
+                tint *= 1.0f + 1.2f * LAMP_LEVELS[g_lampMode];
+            }
             modelShader.setMat4("model", model);
             modelShader.setVec3("tint", tint);
             o.model->Draw(modelShader);
         }
 
-        // ---- the player model (hidden in first person: the camera IS the player's eyes) ----
+        // hide player in 1st person
         bool firstPersonView = (g_viewMode == VIEW_PERSPECTIVE || g_activeObject >= 0) && !g_thirdPerson;
         if (!firstPersonView)
         {
-            // the player model stands on the floor (y = 0) under the camera
+
             glm::mat4 model = glm::mat4(1.0f);
             model = glm::translate(model, glm::vec3(g_cameraPos.x, 0.0f, g_cameraPos.z));
-            model = glm::rotate(model, glm::radians(90.0f - g_yaw), WORLD_UP);   // face where we look
-            model = glm::scale(model, glm::vec3(1.0f));                           // already 1.75 m tall
+            model = glm::rotate(model, glm::radians(90.0f - g_yaw), WORLD_UP);
+            model = glm::scale(model, glm::vec3(1.0f));
             modelShader.setMat4("model", model);
             modelShader.setVec3("tint", glm::vec3(1.0f));
             playerModel.Draw(modelShader);
         }
 
-        // ---------------- the moon seen through the window glass ----------------
-        // The window is the moon light's source, so like Lab 5's lamp cube it is drawn WITHOUT lighting:
-        // the Lab 3 textured-quad shader with u_Transform = projection * view * model (Lab 4 MVP).
-        // The picture is ADDED to the imported window's glass, so the window bars stay visible.
+        // draw moon on window using additive blending
         uiShader.use();
         uiShader.setInt("u_Texture", 0);
         glActiveTexture(GL_TEXTURE0);
@@ -405,20 +310,20 @@ int main()
         {
             glm::mat4 model = glm::mat4(1.0f);
             model = glm::translate(model, scene.windowPos + WORLD_UP * scene.moonUp
-            + scene.windowIn * (scene.windowDepth + 0.015f));   // just in front of the glass
-            model = glm::rotate(model, glm::radians(scene.windowRotY), WORLD_UP);  // quad faces into the room
+            + scene.windowIn * (scene.windowDepth + 0.015f));
+            model = glm::rotate(model, glm::radians(scene.windowRotY), WORLD_UP);
             model = glm::scale(model, glm::vec3(scene.moonW, scene.moonW * MOON_ASPECT, 1.0f));
             uiShader.setMat4("u_Transform", projection * view * model);
             uiShader.setFloat("u_Highlight", 0.0f);
             glBindTexture(GL_TEXTURE_2D, moonTex);
-            glEnable(GL_BLEND);                     // [OUTSIDE LAB #15] add the moon picture to the glass:
-            glBlendFunc(GL_ONE, GL_ONE);            // [OUTSIDE LAB #15] dark sky adds ~nothing, the moon shines
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_ONE, GL_ONE);
             glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
-            glDisable(GL_BLEND);                    // [OUTSIDE LAB #15]
+            glDisable(GL_BLEND);
         }
 
-        // ---------------- 2D buttons : Lab 3 ----------------
-        glClear(GL_DEPTH_BUFFER_BIT);               // draw the 2D buttons on top of the 3D scene
+        // draw 2D view buttons on top
+        glClear(GL_DEPTH_BUFFER_BIT);
         for (int i = 0; i < 4; i++)
         {
             uiShader.setMat4("u_Transform", buttonTransform(i));
@@ -426,7 +331,7 @@ int main()
             if (i == g_viewMode)
             {
                 highlight = 0.35f;
-            }                                // active button = yellow
+            }
             uiShader.setFloat("u_Highlight", highlight);
             glBindTexture(GL_TEXTURE_2D, buttonTex[i]);
             glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
@@ -436,7 +341,6 @@ int main()
         glfwPollEvents();
     }
 
-    // de-allocate all resources once they've outlived their purpose (Lab 5)
     glDeleteVertexArrays(1, &cubeVAO);
     glDeleteBuffers(1, &VBO);
     glDeleteVertexArrays(1, &quadVAO);
