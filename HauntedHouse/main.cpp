@@ -487,12 +487,15 @@ void getPlayerCamera(glm::vec3& eye, glm::vec3& target)
         return;
     }
     // >>> OUTSIDE LAB #3 : behind the player, a bit above and to the right (over the shoulder)
-    const Scene& s = g_scenes[g_currentScene];
-    glm::vec3 flatFront = glm::normalize(glm::vec3(g_cameraFront.x, 0.0f, g_cameraFront.z));
-    eye = g_cameraPos - flatFront * 2.2f + g_cameraRight * 0.45f + glm::vec3(0.0f, 0.35f, 0.0f);
-    eye.x = glm::clamp(eye.x, -s.halfX + 0.2f, s.halfX - 0.2f);   // stay inside the room
-    eye.z = glm::clamp(eye.z, -s.halfZ + 0.2f, s.halfZ - 0.2f);
-    target = g_cameraPos + g_cameraFront * 3.0f;
+    eye = g_cameraPos - g_cameraFront * 2.0f + glm::vec3(0.0f, 0.4f, 0.0f); // changed: simple offset behind and above player
+    if (eye.y < 0.3f) eye.y = 0.3f;                                          // added: keep camera above the floor
+    float maxX = g_scenes[g_currentScene].halfX - 0.2f;                      // changed: get X limit directly without struct ref
+    float maxZ = g_scenes[g_currentScene].halfZ - 0.2f;                      // added: get Z limit directly
+    if (eye.x < -maxX) eye.x = -maxX;                                        // changed: simple if check instead of glm::clamp
+    if (eye.x >  maxX) eye.x =  maxX;                                        // added: keep camera inside +X wall
+    if (eye.z < -maxZ) eye.z = -maxZ;                                        // changed: simple if check instead of glm::clamp
+    if (eye.z >  maxZ) eye.z =  maxZ;                                        // added: keep camera inside +Z wall
+    target = g_cameraPos + g_cameraFront;                                    // changed: look forward like 1st person
     // <<< OUTSIDE LAB #3
 }
 
@@ -689,8 +692,8 @@ void processInput(GLFWwindow* window, float deltaTime)
     }
 
     // boundaries (Lab 3 extra notes style): left, right, forward, backward walls of the room
-    const Scene& s = g_scenes[g_currentScene];
-    float limitX = s.halfX - 0.35f, limitZ = s.halfZ - 0.35f;
+    float limitX = g_scenes[g_currentScene].halfX - 0.35f; // changed: read halfX directly without Scene reference
+    float limitZ = g_scenes[g_currentScene].halfZ - 0.35f; // added: read halfZ on its own line
     bool hit = false;
     if (g_cameraPos.x <= -limitX) { g_cameraPos.x = -limitX; hit = true; }
     if (g_cameraPos.x >= limitX)  { g_cameraPos.x = limitX;  hit = true; }
@@ -698,8 +701,11 @@ void processInput(GLFWwindow* window, float deltaTime)
     if (g_cameraPos.z >= limitZ)  { g_cameraPos.z = limitZ;  hit = true; }
 
     // >>> OUTSIDE LAB #11 : BONUS sounds - player movement (footsteps) and hitting boundaries (bump)
-    if (moving && !g_footstepsPlaying) { soundPlay("footsteps", true); g_footstepsPlaying = true; }
-    if (!moving && g_footstepsPlaying) { soundStop("footsteps"); g_footstepsPlaying = false; }
+    if (moving != g_footstepsPlaying) {                    // changed: single check to toggle footsteps sound
+        if (moving) soundPlay("footsteps", true);          // added: start footsteps when moving
+        else soundStop("footsteps");                       // added: stop footsteps when stopped
+        g_footstepsPlaying = moving;                       // added: save current moving state
+    }
     if (hit && !g_wasHittingWall) soundPlay("bump");
     g_wasHittingWall = hit;
     // <<< OUTSIDE LAB #11
