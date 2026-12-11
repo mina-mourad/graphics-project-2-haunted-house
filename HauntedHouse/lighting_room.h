@@ -30,13 +30,12 @@
 // =====================================================================================================
 void setLights(Shader& shader, float t, glm::vec3 spotPos, glm::vec3 spotDir)
 {
-    const Scene& s = g_scenes[g_currentScene];
     float h = g_horrorAmount;                // 0 = normal, 1 = full horror
 
     // directional light = MOONLIGHT, the main light: it comes in through the window (into the room
     // and downwards) and is the strongest light in the room. It dims during horror.
     float moon = 1.0f - 0.6f * h;            // [OUTSIDE LAB #7]
-    shader.setVec3("dirLight.direction", s.windowIn + glm::vec3(0.0f, -0.75f, 0.15f));
+    shader.setVec3("dirLight.direction", g_scenes[g_currentScene].windowIn + glm::vec3(0.0f, -0.75f, 0.15f));
     shader.setVec3("dirLight.ambient", glm::vec3(0.06f, 0.065f, 0.09f) * moon);
     shader.setVec3("dirLight.diffuse", glm::vec3(0.50f, 0.56f, 0.80f) * moon);
     shader.setVec3("dirLight.specular", glm::vec3(0.30f, 0.32f, 0.40f) * moon);
@@ -44,7 +43,7 @@ void setLights(Shader& shader, float t, glm::vec3 spotPos, glm::vec3 spotDir)
     // point light = the flame of the room's light model (parlor: chandelier, bedroom: oil lamp).
     // L key = brightness (bright / dim / very dim / off). Steady: no flicker.
     glm::vec3 color = LAMP_COLOR * LAMP_LEVELS[g_lampMode];
-    shader.setVec3("pointLights[0].position", s.lampPos);
+    shader.setVec3("pointLights[0].position", g_scenes[g_currentScene].lampPos);
     shader.setVec3("pointLights[0].ambient", color * 0.05f);
     shader.setVec3("pointLights[0].diffuse", color * 1.4f);
     shader.setVec3("pointLights[0].specular", color * 0.4f);

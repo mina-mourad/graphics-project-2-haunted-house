@@ -274,7 +274,6 @@ int main()
             float k = 1.0f;
             if (g_interactTime < FLY_TIME) k = g_interactTime / FLY_TIME;
             else if (g_interactTime > FLY_TIME + ANIM_TIME) k = 1.0f - (g_interactTime - FLY_TIME - ANIM_TIME) / FLY_TIME;
-            k = glm::clamp(k, 0.0f, 1.0f);
             eye = glm::mix(eye, o.camPos, k);
             target = glm::mix(target, o.camTarget, k);
             // <<< OUTSIDE LAB #5
@@ -284,23 +283,20 @@ int main()
             // >>> OUTSIDE LAB #4 : orthographic Top / Front / Side cameras; their position and size per room
             // are set in buildScenes() so the whole room fits below the 4 buttons
             eye = scene.orthoEye[g_viewMode];
-            float halfH = scene.orthoHalfH[g_viewMode];
             if (g_viewMode == VIEW_TOP) { target = eye + glm::vec3(0.0f, -1.0f, 0.0f); up = glm::vec3(0.0f, 0.0f, -1.0f); }
             else if (g_viewMode == VIEW_FRONT) target = eye + glm::vec3(0.0f, 0.0f, -1.0f);
             else target = eye - scene.windowIn;     // Side: from the wall opposite the window, looking at it
             // <<< OUTSIDE LAB #4
-            float orthoHalfH = halfH;                              // Lab 4 (exact)
-            float orthoHalfW = halfH * aspect;
+            float orthoHalfH = scene.orthoHalfH[g_viewMode];       // Lab 4: float orthoHalfH = g_orthoHalfHeight;
+            float orthoHalfW = orthoHalfH * aspect;               // Lab 4 (exact)
             projection = glm::ortho(-orthoHalfW, orthoHalfW, -orthoHalfH, orthoHalfH, NEAR_PLANE, FAR_PLANE);
         }
 
         // >>> OUTSIDE LAB #7 : HORROR camera movement = the camera shakes (Lab 2 style sin offsets)
         glm::vec3 shake(std::sin(t * 37.0f) * 0.05f, std::sin(t * 51.0f) * 0.04f, std::cos(t * 43.0f) * 0.05f);
-        shake *= g_horrorAmount * (0.6f + 0.4f * std::sin(t * 2.7f));
-        eye += shake;
-        bool orthoView = (g_viewMode != VIEW_PERSPECTIVE && g_activeObject < 0);
-        if (orthoView) target += shake;            // ortho: no tilt, or the ceiling/wall behind it shows
-        else           target += shake * 0.3f;
+        shake *= g_horrorAmount;                   // 0 = no shake, 1 = full horror
+        eye += shake;                              // eye and target move together: the view jiggles
+        target += shake;
         // <<< OUTSIDE LAB #7
 
         glm::mat4 view = glm::lookAt(eye, target, up);              // Lab 4

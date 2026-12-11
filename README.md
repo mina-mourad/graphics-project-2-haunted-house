@@ -50,6 +50,50 @@ Interactive objects:
 
 Horror (H) also moves objects on their own: the chandelier turns, the rocking chair rocks, the armchair slides, the bed levitates and the wardrobe trembles.
 
+## Requirement check (project description, line by line)
+
+Checked on the current code by building Debug | x64 (0 errors) and playing both rooms.
+
+| Section | Requirement | Status | Where to see it |
+| --- | --- | --- | --- |
+| Overview | Two different rooms from one theme | ✓ | Haunted Parlor (F1), Abandoned Master Bedroom (F2) |
+| Scenes | Models loaded from external files | ✓ | `models/<name>/<name>.gltf` through the Lab 4 `Model` class (Assimp) |
+| Scenes | Textures on every model, not flat colours | ✓ | Every imported model has its own textures; the ceiling is a textured cube |
+| Scenes | Each model placed with its own model matrix (translation, rotation, scale) | ✓ | `main.cpp` Part K: `translate` → `rotate` → `scale` per object |
+| Scenes | Ground surface | ✓ | Imported floor tiles in both rooms |
+| Scenes | Boundaries left / right / forward / backward | ✓ | `processInput()`: the player stops 0.35 m before each wall |
+| Navigation | W/S forward/back, A/D left/right, arrows turn left/right/up/down, E interacts | ✓ | `processInput()`, `keyCallback()` |
+| Navigation | Time-based movement | ✓ | Speed × `deltaTime` (Lab 4) |
+| Interactions | Different models per scene, none repeated, at least 8 per scene | ✓ | 8 furniture models + floor, wall and window per room; 22 different models in total |
+| Interactions | Scenes look realistic, not random | ✓ | Furniture stands against walls and on the floor (bed with nightstand and lamp, console with candelabra, …) |
+| Interactions | 4 interactive objects per scene | ✓ | Parlor: candelabra, mirror, clock, rocking chair. Bedroom: vase, suitcase, chair, portrait |
+| Interactions | Multiple animation types | ✓ | Each room uses all 4: rotate, translate, scale, colour |
+| Interactions | Own range and viewing angle per object; E outside them does nothing | ✓ | `range` / `maxAngle` per object, `findInteractable()` |
+| Interactions | Camera moves to the object's own position and angle, object fills most of the view | ✓ | `camPos` / `camTarget` per object, camera fly in the render loop |
+| Interactions | Camera returns to normal navigation, object returns to its initial state | ✓ | The animation strength goes 0 → 1 → 0, then navigation resumes |
+| Player | A model for the player | ✓ | Imported man (`models/player`), drawn under the camera |
+| Scenes | Switch scenes with a key, at any time, any order, no restart | ✓ | F1 / F2 (also during an interaction) |
+| Camera | First person (camera = eyes) and third person (behind, upper body visible) | ✓ | Press 4 to toggle |
+| View buttons | 4 separate on-screen buttons, pressable with keys (and mouse) | ✓ | Buttons at the top; keys 1–4 or click |
+| View buttons | Top / Front / Side / Perspective (perspective toggles two views) | ✓ | 1 / 2 / 3 orthographic, 4 = 1st ↔ 3rd person |
+| View buttons | Each view frames the whole scene | ✓ | Sizes stored per room for the default 16:9 window; a much narrower window can crop the sides |
+| View buttons | Return to normal navigation; player moves normally in every view | ✓ | 4 returns; W/A/S/D move the player in all views |
+| Lighting | At least 3 lights of different types | ✓ | Directional moonlight, point light at the room's lamp model, spot flashlight |
+| Lighting | Computed in the shaders, clearly visible on textured models | ✓ | `model.frag` (Lab 5 Phong) |
+| Lighting | Light intensities change with keys or automatically | ✓ | L = lamp bright / dim / very dim / off; F = flashlight; horror dims the moon automatically |
+| Horror | One key toggles it in any scene at any time | ✓ | H |
+| Horror | Camera movement | ✓ | The camera shakes |
+| Horror | Light effects and animations | ✓ | Moonlight dims, flashlight flickers, sky turns dark red |
+| Horror | Objects animate on their own | ✓ | Chandelier turns, rocking chair rocks, armchair slides, bed levitates, wardrobe trembles |
+| Bonus | Five sound effects (optional) | – | Not done (optional) |
+| Technical | OpenGL 3.3+ core profile, own vertex and fragment shaders | ✓ | OpenGL 4.3 core; `model.vert/.frag`, `ui.vert/.frag` |
+| Submission | No compilation errors | ✓ | Debug \| x64 builds with 0 errors (only the linker warning LNK4098) |
+| Video | 2–5 min recording with voice-over in the given order | Team task | Not part of the code |
+| Submission | `.h` / `.cpp` files in a zip named `[Team name]-[Name of one team member].zip`, drive link with access | Team task | Not part of the code |
+
+Known visual issue: in the bedroom, the Side view (3) shows a patch of scattered specks on the window wall. It was already
+there before the latest changes; the cause is not known.
+
 ## Lab code vs. outside-lab code
 
 The C++ code now lives in `main.cpp` + 4 section files (moved there unchanged in commit `ec84ced`; Part B and Parts I–J were
@@ -68,10 +112,10 @@ Outside-lab code, counted as non-blank, non-comment code lines:
 | 1 | Scene / SceneObject / Anim structs + `addObject` / `makeInteractive` helpers | `globals_scene.h` (Part B) | 50 |
 | 2 | Keep the player on the floor (y fixed) | `views_input.h` (Part H) | 1 |
 | 3 | Third-person camera: behind and above the player, kept inside the room (floor, ceiling, walls) | `views_input.h` (Part F) | 11 |
-| 4 | Which orthographic camera each view button uses (positions and sizes stored per room) | `views_input.h` (Part F) 3, `main.cpp` render loop 5 | 8 |
-| 5 | Interaction system: timer, camera fly in/out, flashlight follows the focus camera (incl. the shared #5/#7 timer block) | `camera_interaction.h` (Part E) 11, `main.cpp` render loop 19 | 30 |
+| 4 | Which orthographic camera each view button uses (positions and sizes stored per room) | `views_input.h` (Part F) 3, `main.cpp` render loop 4 | 7 |
+| 5 | Interaction system: timer, camera fly in/out, flashlight follows the focus camera (incl. the shared #5/#7 timer block) | `camera_interaction.h` (Part E) 11, `main.cpp` render loop 18 | 29 |
 | 6 | `applyAnim()`: rotate / translate / scale / colour | `camera_interaction.h` (Part E) 13, `main.cpp` Part K 2 | 15 |
-| 7 | Horror: camera shake, moonlight dims, flashlight flickers | `lighting_room.h` (Part I) 2, `main.cpp` render loop 6 | 8 |
+| 7 | Horror: camera shake, moonlight dims, flashlight flickers | `lighting_room.h` (Part I) 2, `main.cpp` render loop 4 | 6 |
 | 8 | *(removed: ceiling texture tiling)* | – | 0 |
 | 9 | Use the diffuse map as specular when a model has none | `mesh.h` | 2 |
 | 10 | `aiProcess_PreTransformVertices` flag | `model.h` | 3 |
@@ -85,8 +129,8 @@ Outside-lab code, counted as non-blank, non-comment code lines:
 
 | Scope | Code lines | Outside lab | % |
 | --- | --- | --- | --- |
-| `main.cpp` + 4 section files (combined) | 741 | 142 | **19.2 %** |
-| Whole project (main.cpp + 4 section files, mesh.h, model.h, shader.h, 4 shaders) | 1239 | 148 | **11.9 %** |
+| `main.cpp` + 4 section files (combined) | 736 | 138 | **18.8 %** |
+| Whole project (main.cpp + 4 section files, mesh.h, model.h, shader.h, 4 shaders) | 1234 | 144 | **11.7 %** |
 
 The split adds only structural lines (4 × `#pragma once`, 4 × `#include`, and a short header comment per
 file); they are not counted.
