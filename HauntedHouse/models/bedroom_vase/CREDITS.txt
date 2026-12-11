@@ -1,0 +1,5 @@
+Model:   Vase
+Author:  Aorie (https://sketchfab.com/Aorie)
+License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Source:  https://sketchfab.com/3d-models/vase-80221d48dfe64b0782b68ccb33abb49d
+Downloaded from Sketchfab. Textures resized to max 1024 px for this project.

@@ -1,0 +1,5 @@
+Model:   Wooden Floor
+Author:  Blaine Frazier (https://sketchfab.com/bncorley)
+License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Source:  https://sketchfab.com/3d-models/wooden-floor-1296c1bfec1242f79e8fec4dccf8b3cd
+Downloaded from Sketchfab. Textures resized to max 1024 px for this project.

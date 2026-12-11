@@ -1,0 +1,5 @@
+Model:   Old Wooden Chair
+Author:  CadmiumCoffee (https://sketchfab.com/bsishir)
+License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Source:  https://sketchfab.com/3d-models/old-wooden-chair-8c018d38fcdc404ab32a122bc2ede524
+Downloaded from Sketchfab. Textures resized to max 1024 px for this project.

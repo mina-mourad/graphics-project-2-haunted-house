@@ -1,0 +1,5 @@
+Model:   Victorian Armchair
+Author:  Graham (https://sketchfab.com/Graham.Jolliffe)
+License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Source:  https://sketchfab.com/3d-models/victorian-armchair-8ab8caf90a0b4d47ac2dc7911febfa66
+Downloaded from Sketchfab. Textures resized to max 1024 px for this project.

@@ -1,0 +1,5 @@
+Model:   Planches - Planks
+Author:  gilles.schaeck (https://sketchfab.com/gilles.schaeck)
+License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Source:  https://sketchfab.com/3d-models/planches-planks-1b31413d89a4485e93f4bdb9eb735d88
+Downloaded from Sketchfab. Textures resized to max 1024 px for this project.

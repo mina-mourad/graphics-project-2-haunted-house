@@ -1,0 +1,5 @@
+Model:   Stylized Medieval Window
+Author:  fresherator2 (https://sketchfab.com/fresherator2)
+License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Source:  https://sketchfab.com/3d-models/stylized-medieval-window-d1f123d0f1864c7f8f1a338309d2020a
+Downloaded from Sketchfab. Textures resized to max 1024 px for this project.

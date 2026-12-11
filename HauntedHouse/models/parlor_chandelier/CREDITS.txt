@@ -1,0 +1,5 @@
+Model:   Gothic chandelier
+Author:  KZNYKN (https://sketchfab.com/KZNYKN)
+License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Source:  https://sketchfab.com/3d-models/gothic-chandelier-692b0d034ccc4322ac41714dca4901df
+Downloaded from Sketchfab. Textures resized to max 1024 px for this project.

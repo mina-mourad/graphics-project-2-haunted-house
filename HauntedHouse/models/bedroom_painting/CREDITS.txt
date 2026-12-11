@@ -1,0 +1,5 @@
+Model:   Old Painting
+Author:  amapola.r (https://sketchfab.com/amapola.r)
+License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Source:  https://sketchfab.com/3d-models/old-painting-892c0b75a26944b19cfdc8de3051911d
+Downloaded from Sketchfab. Textures resized to max 1024 px for this project.

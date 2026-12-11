@@ -1,0 +1,5 @@
+Model:   Gothic Window
+Author:  abhayexe (https://sketchfab.com/abhayexe)
+License: SKETCHFAB Standard (https://sketchfab.com/licenses)
+Source:  https://sketchfab.com/3d-models/gothic-window-a6b46a943c5842ddbb8aa5058b0cdee0
+Downloaded from Sketchfab. Textures resized to max 1024 px for this project.

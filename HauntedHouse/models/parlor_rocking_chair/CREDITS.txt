@@ -1,0 +1,5 @@
+Model:   Rocking Chair
+Author:  donnichols (https://sketchfab.com/donnichols)
+License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Source:  https://sketchfab.com/3d-models/rocking-chair-bcd3f4e05ec44902af3b5668b2b831ca
+Downloaded from Sketchfab. Textures resized to max 1024 px for this project.
