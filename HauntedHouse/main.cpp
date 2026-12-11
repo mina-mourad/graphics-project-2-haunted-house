@@ -254,8 +254,12 @@ int main()
                 g_viewMode = VIEW_PERSPECTIVE;     // -> camera back to normal navigation
             }
         }
-        if (g_horror) g_horrorAmount += deltaTime * 0.7f;   // fade in over ~1.4 s
-        else          g_horrorAmount -= deltaTime * 0.7f;   // fade out
+        if (g_horror){
+            g_horrorAmount += deltaTime * 0.7f;   // fade in over ~1.4 s
+        }
+        else {
+            g_horrorAmount -= deltaTime * 0.7f;   // fade out
+        }
         g_horrorAmount = glm::clamp(g_horrorAmount, 0.0f, 1.0f);
         // <<< OUTSIDE LAB #5 / #7
 
@@ -272,8 +276,12 @@ int main()
             // >>> OUTSIDE LAB #5 : fly to the object's camera, stay, fly back (glm::mix = lerp)
             const SceneObject& o = scene.objects[g_activeObject];
             float k = 1.0f;
-            if (g_interactTime < FLY_TIME) k = g_interactTime / FLY_TIME;
-            else if (g_interactTime > FLY_TIME + ANIM_TIME) k = 1.0f - (g_interactTime - FLY_TIME - ANIM_TIME) / FLY_TIME;
+            if (g_interactTime < FLY_TIME){
+                k = g_interactTime / FLY_TIME;
+            } 
+            else if (g_interactTime > FLY_TIME + ANIM_TIME){
+                k = 1.0f - (g_interactTime - FLY_TIME - ANIM_TIME) / FLY_TIME;
+            } 
             eye = glm::mix(eye, o.camPos, k);
             target = glm::mix(target, o.camTarget, k);
             // <<< OUTSIDE LAB #5
@@ -283,9 +291,15 @@ int main()
             // >>> OUTSIDE LAB #4 : orthographic Top / Front / Side cameras; their position and size per room
             // are set in buildScenes() so the whole room fits below the 4 buttons
             eye = scene.orthoEye[g_viewMode];
-            if (g_viewMode == VIEW_TOP) { target = eye + glm::vec3(0.0f, -1.0f, 0.0f); up = glm::vec3(0.0f, 0.0f, -1.0f); }
-            else if (g_viewMode == VIEW_FRONT) target = eye + glm::vec3(0.0f, 0.0f, -1.0f);
-            else target = eye - scene.windowIn;     // Side: from the wall opposite the window, looking at it
+            if (g_viewMode == VIEW_TOP) { 
+                target = eye + glm::vec3(0.0f, -1.0f, 0.0f); up = glm::vec3(0.0f, 0.0f, -1.0f); 
+            }
+            else if (g_viewMode == VIEW_FRONT) {
+                target = eye + glm::vec3(0.0f, 0.0f, -1.0f);
+            }
+            else if (g_viewMode == VIEW_SIDE) {
+                target = eye - scene.windowIn;     // Side: from the wall opposite the window, looking at it
+            }
             // <<< OUTSIDE LAB #4
             float orthoHalfH = scene.orthoHalfH[g_viewMode];       // Lab 4: float orthoHalfH = g_orthoHalfHeight;
             float orthoHalfW = orthoHalfH * aspect;               // Lab 4 (exact)
@@ -314,7 +328,9 @@ int main()
         glm::vec3 spotPos = g_cameraPos;           // Lab 5: camera.Position
         glm::vec3 spotDir = g_cameraFront;         // Lab 5: camera.Front
         // during an interaction the flashlight follows the focus camera, so the object is lit
-        if (g_activeObject >= 0) { spotPos = eye; spotDir = glm::normalize(target - eye); }   // [OUTSIDE LAB #5]
+        if (g_activeObject >= 0) { 
+            spotPos = eye; spotDir = glm::normalize(target - eye); 
+        }   // [OUTSIDE LAB #5]
         setLights(modelShader, t, spotPos, spotDir);
 
         drawRoom(modelShader);
@@ -343,9 +359,13 @@ int main()
             model = glm::translate(model, o.pos);
             model = glm::rotate(model, glm::radians(o.rotY), WORLD_UP);
             model = applyAnim(model, o.horror, t, g_horrorAmount, tint);                     // [OUTSIDE LAB #6]
-            if (i == g_activeObject) model = applyAnim(model, o.interact, t, env, tint);     // [OUTSIDE LAB #6]
+            if (i == g_activeObject){
+                model = applyAnim(model, o.interact, t, env, tint);     // [OUTSIDE LAB #6]
+            }
             model = glm::scale(model, glm::vec3(1.0f));                // the models are already in metres
-            if (i == scene.lampObject) tint *= 1.0f + 1.2f * LAMP_LEVELS[g_lampMode];        // [OUTSIDE LAB #13] light model glows (L)
+            if (i == scene.lampObject){
+                tint *= 1.0f + 1.2f * LAMP_LEVELS[g_lampMode]; 
+            }        // [OUTSIDE LAB #13] light model glows (L)
             modelShader.setMat4("model", model);
             modelShader.setVec3("tint", tint);
             o.model->Draw(modelShader);
@@ -376,7 +396,7 @@ int main()
         {
             glm::mat4 model = glm::mat4(1.0f);
             model = glm::translate(model, scene.windowPos + WORLD_UP * scene.moonUp
-                                          + scene.windowIn * (scene.windowDepth + 0.015f));   // just in front of the glass
+            + scene.windowIn * (scene.windowDepth + 0.015f));   // just in front of the glass
             model = glm::rotate(model, glm::radians(scene.windowRotY), WORLD_UP);  // quad faces into the room
             model = glm::scale(model, glm::vec3(scene.moonW, scene.moonW * MOON_ASPECT, 1.0f));
             uiShader.setMat4("u_Transform", projection * view * model);
@@ -394,7 +414,9 @@ int main()
         {
             uiShader.setMat4("u_Transform", buttonTransform(i));
             float highlight = 0.0f;
-            if (i == g_viewMode) highlight = 0.35f;                               // active button = yellow
+            if (i == g_viewMode){
+                highlight = 0.35f;
+            }                                // active button = yellow
             uiShader.setFloat("u_Highlight", highlight);
             glBindTexture(GL_TEXTURE_2D, buttonTex[i]);
             glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
