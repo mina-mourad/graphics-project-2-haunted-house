@@ -1,0 +1,5 @@
+Model:   Low Poly Man
+Author:  elhayel77 (https://sketchfab.com/elhayel77)
+License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Source:  https://sketchfab.com/3d-models/low-poly-man-97ae222a093549f7b4eb7d301a3dadb8
+Downloaded from Sketchfab. Textures resized to max 1024 px for this project.

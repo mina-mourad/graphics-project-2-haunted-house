@@ -30,9 +30,9 @@ struct Texture {
 // the textures that go with it. A Model is just a collection of these.
 class Mesh {
 public:
-    std::vector<Vertex>       vertices;
+    std::vector<Vertex> vertices;
     std::vector<unsigned int> indices;
-    std::vector<Texture>      textures;
+    std::vector<Texture> textures;
     unsigned int VAO;
 
     Mesh(std::vector<Vertex> vertices, std::vector<unsigned int> indices, std::vector<Texture> textures)
@@ -64,7 +64,7 @@ public:
             shader.setInt(("material." + name + number), i);
             glBindTexture(GL_TEXTURE_2D, textures[i].id);
         }
-        // >>> OUTSIDE LAB #9 (project file, 2 lines): the Poly Haven .gltf models ship NO specular
+        // >>> OUTSIDE LAB #9 (project file, 2 lines): the imported .gltf models ship NO specular
         // map, so "material.texture_specular1" would keep whatever unit the previous mesh used.
         // When this mesh has no specular map, read the specular from its diffuse map (unit 0).
         if (specularNr == 1)

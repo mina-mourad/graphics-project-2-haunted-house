@@ -1,0 +1,5 @@
+Model:   Wall low poly
+Author:  adventurer (https://sketchfab.com/ahmagh2e)
+License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Source:  https://sketchfab.com/3d-models/wall-low-poly-98ff2cd52fee41e09ca846e5bbd0521d
+Downloaded from Sketchfab. Textures resized to max 1024 px for this project.

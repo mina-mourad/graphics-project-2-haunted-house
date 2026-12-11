@@ -1,0 +1,5 @@
+Model:   wardrobe antique
+Author:  lagesnpiet (https://sketchfab.com/lagesnpiet)
+License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Source:  https://sketchfab.com/3d-models/wardrobe-antique-b003c56eb67e487d93c7cdc83497a5ba
+Downloaded from Sketchfab. Textures resized to max 1024 px for this project.

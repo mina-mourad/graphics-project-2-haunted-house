@@ -1,0 +1,5 @@
+Model:   Candelabra
+Author:  Paris Mutter (https://sketchfab.com/octrpus)
+License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Source:  https://sketchfab.com/3d-models/candelabra-e2b61af3c1b34eec9e3ffdc2bc989418
+Downloaded from Sketchfab. Textures resized to max 1024 px for this project.

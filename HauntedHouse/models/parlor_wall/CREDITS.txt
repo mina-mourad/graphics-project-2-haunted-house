@@ -1,0 +1,5 @@
+Model:   Lowpoly Modular Walls
+Author:  Daily Lowpoly (https://sketchfab.com/dailyfree3d)
+License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Source:  https://sketchfab.com/3d-models/lowpoly-modular-walls-66ca17796f8c4e7aab497c8c16cee70a
+Downloaded from Sketchfab. Textures resized to max 1024 px for this project.
