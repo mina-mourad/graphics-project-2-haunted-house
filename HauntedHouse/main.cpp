@@ -20,7 +20,7 @@
 //                                          boundary check (posX <= -1 || posX >= 1 ...)
 //   Lab 4 : Lab4Camera.cpp              -> yaw/pitch camera, WASD + arrow keys (time based),
 //                                          lookAt, perspective/ortho, mouse look, scroll zoom,
-//                                          keyCallback switch, resetCamera, window title
+//                                          keyCallback switch, resetCamera
 //   Lab 4 : Template (3D models)        -> shader.h, mesh.h, model.h (Assimp), Model::Draw,
 //                                          "model = translate/scale ... ourModel.Draw(ourShader)"
 //   Lab 5 : 6_multiple_lights.cpp       -> dir + 4 point + spot light shader & uniforms,
@@ -41,7 +41,11 @@
 //   #10 model.h: aiProcess_PreTransformVertices flag                                     (1 flag)
 //   #11 (removed - the optional sound bonus is not in the project)
 //   #12 scene switching (F1 / F2) = load the chosen scene's start position
-//   #13 the lamp model glows brighter / darker with its light level (L key)                (1 line)
+//   #13 the light models glow brighter / darker with their light level (L key)            (1 line)
+//   #14 repeat one imported floor tile / wall segment over the floor and along the walls
+//   #15 additive blending: the moon picture is added to the imported window's glass       (3 lines)
+//   #16 the player model bobs while it walks                                             (4 lines)
+//   #17 model.frag: fully see-through texture parts are not drawn (discard)              (shader)
 // =====================================================================================================
 //  CONTROLS
 //   W/S/A/D move   Arrow keys turn   Left Shift run   Right mouse + drag = look   Scroll = zoom
@@ -209,16 +213,14 @@ int main()
         TextureFromFile("btn_side.png", "ui"),
         TextureFromFile("btn_persp.png", "ui")
     };
-    unsigned int hintTex = TextureFromFile("hint_interact.png", "ui");
     unsigned int moonTex = TextureFromFile("moon_window.png", "textures");          // night sky + moon
-    g_windowFrameTex = TextureFromFile("dark_paneled_wood.jpg", "textures");
 
     // ---- imported models : Lab 4 Template -> Model ourModel("models/backpack/backpack.obj"); ----
-    std::cout << "Loading the haunted house (24 models + player)...\n";
+    std::cout << "Loading the haunted house (2 x 8 furniture models, floor / wall / window per room, player)...\n";
     buildScenes();
-    // REQUIREMENT: "a model for the player is required" -> an imported textured human
-    // (CesiumMan, Khronos glTF sample assets, CC BY 4.0 - see models/CesiumMan/LICENSE.txt)
-    Model playerModel("models/CesiumMan/CesiumMan.obj");
+    // REQUIREMENT: "a model for the player is required" -> an imported textured man
+    // ("Low Poly Man", Sketchfab, CC BY 4.0 - see models/CREDITS.md), the same model in both scenes
+    Model playerModel("models/player/player.gltf");
     resetCamera();
 
     // Lab 4: print the controls once
@@ -231,7 +233,7 @@ int main()
         "  F1 Haunted Parlor   F2 Master Bedroom   R reset   Esc quit\n\n";
 
     float lastFrame = static_cast<float>(glfwGetTime());
-    float lastTitleUpdate = 0.0f;
+    float walkPhase = 0.0f;                  // [OUTSIDE LAB #16] grows with the distance walked
 
     // =================================== RENDER LOOP ===================================
     while (!glfwWindowShouldClose(window))
@@ -242,11 +244,12 @@ int main()
         lastFrame = currentFrame;
         float t = currentFrame;
 
+        glm::vec3 lastPos = g_cameraPos;     // [OUTSIDE LAB #16]
         processInput(window, deltaTime);
+        walkPhase += 4.5f * glm::length(glm::vec2(g_cameraPos.x - lastPos.x, g_cameraPos.z - lastPos.z));   // [OUTSIDE LAB #16] ~1.4 steps per metre
         Scene& scene = g_scenes[g_currentScene];
 
         // >>> OUTSIDE LAB #5 / #7 : advance the interaction timer and the horror fade (0..1)
-        g_hoverObject = (g_activeObject < 0) ? findInteractable() : -1;
         if (g_activeObject >= 0)
         {
             g_interactTime += deltaTime;
@@ -341,8 +344,8 @@ int main()
         // PART K - DRAW EVERY IMPORTED MODEL WITH ITS OWN MODEL MATRIX
         // REQUIREMENT : "Place each model using its own model matrix (translation, rotation, and scale)."
         //               Horror: "Object animations (for example: objects animate slowly on their own
-        //               without interaction)"  -> o.horror (chandeliers swing, chairs rock/slide, the
-        //               bed levitates, the wardrobe trembles, the spinning wheel turns)
+        //               without interaction)"  -> o.horror (the chandelier swings, the rocking chair
+        //               rocks, the armchair slides, the bed levitates, the wardrobe trembles)
         // LAB CODE    : Lab 4 Template main.cpp (exact):
         //                 glm::mat4 model = glm::mat4(1.0f);
         //                 model = glm::translate(model, glm::vec3(0.0f, 0.0f, 0.0f));
@@ -364,7 +367,8 @@ int main()
             model = applyAnim(model, o.horror, t, g_horrorAmount, tint);                     // [OUTSIDE LAB #6]
             if (i == g_activeObject) model = applyAnim(model, o.interact, t, env, tint);     // [OUTSIDE LAB #6]
             model = glm::scale(model, glm::vec3(o.scale));
-            if (i == scene.lampObject) tint *= 1.0f + 1.2f * LAMP_LEVELS[g_lampMode];        // [OUTSIDE LAB #13] lamp glows (L)
+            if (i == scene.lampObject[0] || i == scene.lampObject[1])
+                tint *= 1.0f + 1.2f * LAMP_LEVELS[g_lampMode];                               // [OUTSIDE LAB #13] light models glow (L)
             modelShader.setMat4("model", model);
             modelShader.setVec3("tint", tint);
             o.model->Draw(modelShader);
@@ -374,35 +378,40 @@ int main()
         bool firstPersonView = (g_viewMode == VIEW_PERSPECTIVE || g_activeObject >= 0) && !g_thirdPerson;
         if (!firstPersonView)
         {
+            // the player model is a static figure, so it bobs up on every step while it walks
             glm::mat4 model = glm::mat4(1.0f);
-            model = glm::translate(model, glm::vec3(g_cameraPos.x, 0.0f, g_cameraPos.z));
+            model = glm::translate(model, glm::vec3(g_cameraPos.x, 0.05f * std::abs(std::sin(walkPhase)), g_cameraPos.z));   // [OUTSIDE LAB #16] bob
             model = glm::rotate(model, glm::radians(90.0f - g_yaw), WORLD_UP);   // face where we look
-            model = glm::scale(model, glm::vec3(1.16f));                          // 1.51 m -> 1.75 m
+            model = glm::scale(model, glm::vec3(1.0f));                           // already 1.75 m tall
             modelShader.setMat4("model", model);
             modelShader.setVec3("tint", glm::vec3(1.0f));
             playerModel.Draw(modelShader);
         }
 
-        // ---------------- moonlit window glass ----------------
+        // ---------------- the moon seen through the window glass ----------------
         // The window is the moon light's source, so like Lab 5's lamp cube it is drawn WITHOUT lighting:
         // the Lab 3 textured-quad shader with u_Transform = projection * view * model (Lab 4 MVP).
+        // The picture is ADDED to the imported window's glass, so the window bars stay visible.
         uiShader.use();
         uiShader.setInt("u_Texture", 0);
         glActiveTexture(GL_TEXTURE0);
         glBindVertexArray(quadVAO);
         {
             glm::mat4 model = glm::mat4(1.0f);
-            model = glm::translate(model, scene.windowPos);
+            model = glm::translate(model, scene.windowPos + WORLD_UP * scene.moonUp
+                                          + windowInward(scene) * (scene.windowDepth + 0.015f));   // just in front of the glass
             model = glm::rotate(model, glm::radians(scene.windowRotY), WORLD_UP);  // quad faces into the room
-            model = glm::translate(model, glm::vec3(0.0f, 0.0f, 0.005f));          // just in front of the wall
-            model = glm::scale(model, glm::vec3(WINDOW_W, WINDOW_H, 1.0f));
+            model = glm::scale(model, glm::vec3(scene.moonW, scene.moonW * MOON_ASPECT, 1.0f));
             uiShader.setMat4("u_Transform", projection * view * model);
             uiShader.setFloat("u_Highlight", 0.0f);
             glBindTexture(GL_TEXTURE_2D, moonTex);
+            glEnable(GL_BLEND);                     // [OUTSIDE LAB #15] add the moon picture to the glass:
+            glBlendFunc(GL_ONE, GL_ONE);            // [OUTSIDE LAB #15] dark sky adds ~nothing, the moon shines
             glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+            glDisable(GL_BLEND);                    // [OUTSIDE LAB #15]
         }
 
-        // ---------------- 2D buttons + interaction hint : Lab 3 ----------------
+        // ---------------- 2D buttons : Lab 3 ----------------
         glClear(GL_DEPTH_BUFFER_BIT);               // draw the 2D buttons on top of the 3D scene
         for (int i = 0; i < 4; i++)
         {
@@ -410,31 +419,6 @@ int main()
             uiShader.setFloat("u_Highlight", (i == g_viewMode) ? 0.35f : 0.0f);   // active button = yellow
             glBindTexture(GL_TEXTURE_2D, buttonTex[i]);
             glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
-        }
-        if (g_hoverObject >= 0)                     // "Press E" only when in range AND looking at it
-        {
-            glm::mat4 transform = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -0.85f, 0.0f));
-            transform = glm::scale(transform, glm::vec3(0.62f, 0.09f, 1.0f));
-            uiShader.setMat4("u_Transform", transform);
-            uiShader.setFloat("u_Highlight", 0.15f + 0.15f * std::sin(t * 4.0f));   // Lab 2 pulse
-            glBindTexture(GL_TEXTURE_2D, hintTex);
-            glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
-        }
-
-        // ---------------- window title = status bar : Lab 4 (exact pattern) ----------------
-        if (currentFrame - lastTitleUpdate > 0.25f) {
-            const char* viewNames[4] = { "TOP", "FRONT", "SIDE", "" };
-            std::string viewName = (g_viewMode == VIEW_PERSPECTIVE) ? (g_thirdPerson ? "THIRD PERSON" : "FIRST PERSON") : viewNames[g_viewMode];
-            std::string status = "";
-            if (g_activeObject >= 0) status = " | Interacting: " + scene.objects[g_activeObject].label;
-            else if (g_hoverObject >= 0) status = " | Press E: " + scene.objects[g_hoverObject].label;
-            char title[512];
-            std::snprintf(title, sizeof(title),
-                "Haunted House | %s (F1/F2) | View: %s | Horror(H): %s | Flashlight(F): %s | Lamp(L): %s%s",
-                scene.name.c_str(), viewName.c_str(), g_horror ? "ON" : "OFF",
-                g_flashlightOn ? "ON" : "OFF", LAMP_NAMES[g_lampMode], status.c_str());
-            glfwSetWindowTitle(window, title);
-            lastTitleUpdate = currentFrame;
         }
 
         glfwSwapBuffers(window);

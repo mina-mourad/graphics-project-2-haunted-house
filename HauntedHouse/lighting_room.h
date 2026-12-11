@@ -50,22 +50,28 @@ void setLights(Shader& shader, float t, glm::vec3 spotPos, glm::vec3 spotDir)
     shader.setVec3("dirLight.diffuse", glm::vec3(0.50f, 0.56f, 0.80f) * moon);
     shader.setVec3("dirLight.specular", glm::vec3(0.30f, 0.32f, 0.40f) * moon);
 
-    // point light = the room's imported LAMP. L key = brightness (bright / dim / very dim / off),
-    // and the flame flickers by itself (automatic).
-    glm::vec3 color = LAMP_COLOR * LAMP_LEVELS[g_lampMode];
-    float flicker = 0.85f + 0.15f * std::sin(t * 9.0f) * std::sin(t * 23.0f);   // Lab 5 sin(time) colour
-    // >>> OUTSIDE LAB #7 : horror -> the lamp turns blood red and stutters on/off
-    color = glm::mix(color, glm::vec3(1.0f, 0.05f, 0.02f) * LAMP_LEVELS[g_lampMode], 0.75f * h);
-    float stutter = glm::max(0.0f, std::sin(t * 17.0f) * std::sin(t * 5.3f)) * 1.6f + 0.05f;
-    flicker = glm::mix(flicker, stutter, h);
-    // <<< OUTSIDE LAB #7
-    shader.setVec3("pointLights[0].position", s.lampPos);
-    shader.setVec3("pointLights[0].ambient", color * 0.05f);
-    shader.setVec3("pointLights[0].diffuse", color * flicker * 1.6f);
-    shader.setVec3("pointLights[0].specular", color * flicker * 0.5f);
-    shader.setFloat("pointLights[0].constant", 1.0f);     // Lab 5 manual attenuation table,
-    shader.setFloat("pointLights[0].linear", 0.22f);      //   "range 20" row: Kc 1.0, Kl 0.22, Kq 0.20
-    shader.setFloat("pointLights[0].quadratic", 0.20f);
+    // point lights = the flames of the room's imported light models (parlor: chandelier + candelabra,
+    // bedroom: oil lamp). L key = brightness (bright / dim / very dim / off), and the flames flicker by
+    // themselves (automatic). Lab 5 sets pointLights[0..3] one by one; here the same lines run in a loop.
+    for (int i = 0; i < 2; i++)
+    {
+        std::string L = "pointLights[" + std::to_string(i) + "]";
+        float level = (s.lampObject[i] >= 0) ? LAMP_LEVELS[g_lampMode] : 0.0f;   // [OUTSIDE LAB #13] no 2nd light model = off
+        glm::vec3 color = LAMP_COLOR * level;
+        float flicker = 0.85f + 0.15f * std::sin(t * 9.0f + i) * std::sin(t * 23.0f);   // Lab 5 sin(time) colour
+        // >>> OUTSIDE LAB #7 : horror -> the flames turn blood red and stutter on/off
+        color = glm::mix(color, glm::vec3(1.0f, 0.05f, 0.02f) * level, 0.75f * h);
+        float stutter = glm::max(0.0f, std::sin(t * 17.0f + 2.0f * i) * std::sin(t * 5.3f)) * 1.6f + 0.05f;
+        flicker = glm::mix(flicker, stutter, h);
+        // <<< OUTSIDE LAB #7
+        shader.setVec3(L + ".position", s.lampPos[i]);
+        shader.setVec3(L + ".ambient", color * 0.05f);
+        shader.setVec3(L + ".diffuse", color * flicker * 1.6f);
+        shader.setVec3(L + ".specular", color * flicker * 0.5f);
+        shader.setFloat(L + ".constant", 1.0f);     // Lab 5 manual attenuation table,
+        shader.setFloat(L + ".linear", 0.22f);      //   "range 20" row: Kc 1.0, Kl 0.22, Kq 0.20
+        shader.setFloat(L + ".quadratic", 0.20f);
+    }
 
     // spot light = the player's flashlight (from the eyes, where the player looks)
     bool on = g_flashlightOn;
@@ -83,17 +89,21 @@ void setLights(Shader& shader, float t, glm::vec3 spotPos, glm::vec3 spotDir)
 }
 
 // =====================================================================================================
-// PART J - ROOM: textured floor (ground surface), 4 walls, ceiling and the moonlit window
+// PART J - ROOM: imported floor tiles (ground surface), imported wall segments, ceiling, imported window
 // REQUIREMENT : "Include a ground surface so the player has something to move across." / "Apply
 //               textures to every model." / Lighting: "Directional - Sunlight or moonlight across the
 //               whole scene" -> the moon is seen through a window and its light comes from that side.
-// LAB CODE    : Lab 5 - 6_multiple_lights.cpp -> the 36-vertex cube (positions, normals, texture
+// LAB CODE    : Lab 4 Template main.cpp -> "model = glm::translate(...); model = glm::scale(...);
+//                ourShader.setMat4("model", model); ourModel.Draw(ourShader);" for every floor tile,
+//               wall segment and the window frame (imported models).
+//               Lab 5 - 6_multiple_lights.cpp -> the 36-vertex cube (positions, normals, texture
 //               coords), "glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, diffuseMap);",
 //               "glBindVertexArray(cubeVAO); ... lightingShader.setMat4("model", model);
-//                glDrawArrays(GL_TRIANGLES, 0, 36);"
+//                glDrawArrays(GL_TRIANGLES, 0, 36);"   -> the ceiling (a flat textured cube)
 //               Lab 4 - Lab4Camera.cpp pillars: model = translate(...); model = scale(model, vec3(1,3,1));
-//               -> a cube scaled flat = floor / wall slab.
-// OUTSIDE LAB : #8 uvScale (texture repeats instead of one stretched image).
+// OUTSIDE LAB : #8 uvScale (texture repeats instead of one stretched image) on the ceiling;
+//               #14 repeating ONE loaded floor tile / wall segment over the floor and along the walls,
+//               stretched a little (at most about 6 %) so a whole number of pieces fits exactly.
 // =====================================================================================================
 unsigned int cubeVAO = 0;
 
@@ -114,32 +124,55 @@ void drawSlab(Shader& shader, unsigned int texture, glm::vec3 pos, glm::vec3 siz
     glDrawArrays(GL_TRIANGLES, 0, 36);
 }
 
+// >>> OUTSIDE LAB #14 : draw one imported piece n times in a row (start, start + step, ...);
+// "stretch" makes a whole number of pieces fit the room exactly
+void drawTiles(Shader& shader, Model* piece, glm::vec3 start, glm::vec3 step, int n, float rotY, glm::vec3 stretch)
+{
+    for (int i = 0; i < n; i++)
+    {
+        // <<< OUTSIDE LAB #14
+        glm::mat4 model = glm::mat4(1.0f);                         // Lab 4 Template: one model matrix per copy
+        model = glm::translate(model, start + step * (float)i);
+        model = glm::rotate(model, glm::radians(rotY), WORLD_UP);
+        model = glm::scale(model, stretch);
+        shader.setMat4("model", model);
+        piece->Draw(shader);
+        // >>> OUTSIDE LAB #14
+    }
+}
+// <<< OUTSIDE LAB #14
+
 void drawRoom(Shader& shader)
 {
     const Scene& s = g_scenes[g_currentScene];
     float w = s.halfX * 2.0f, d = s.halfZ * 2.0f, h = s.height;
     shader.setFloat("material.shininess", 16.0f);
     shader.setVec3("tint", glm::vec3(1.0f));
-    // floor + ceiling (1 texture tile = 1.5 m)
-    drawSlab(shader, s.floorTex,   glm::vec3(0.0f, -0.05f, 0.0f),    glm::vec3(w, 0.1f, d), 0.0f, glm::vec2(w / 1.5f, d / 1.5f));
+    // ceiling = a flat textured cube (1 texture tile = 2 m)
     drawSlab(shader, s.ceilingTex, glm::vec3(0.0f, h + 0.05f, 0.0f), glm::vec3(w, 0.1f, d), 0.0f, glm::vec2(w / 2.0f, d / 2.0f));
-    // back / front walls, then left / right walls (rotated 90 degrees so the wallpaper stays upright)
-    drawSlab(shader, s.wallTex, glm::vec3(0.0f, h / 2.0f, -s.halfZ - 0.05f), glm::vec3(w + 0.2f, h, 0.1f), 0.0f,  glm::vec2(w / 2.0f, h / 2.0f));
-    drawSlab(shader, s.wallTex, glm::vec3(0.0f, h / 2.0f,  s.halfZ + 0.05f), glm::vec3(w + 0.2f, h, 0.1f), 0.0f,  glm::vec2(w / 2.0f, h / 2.0f));
-    drawSlab(shader, s.wallTex, glm::vec3(-s.halfX - 0.05f, h / 2.0f, 0.0f), glm::vec3(d + 0.2f, h, 0.1f), 90.0f, glm::vec2(d / 2.0f, h / 2.0f));
-    drawSlab(shader, s.wallTex, glm::vec3( s.halfX + 0.05f, h / 2.0f, 0.0f), glm::vec3(d + 0.2f, h, 0.1f), 90.0f, glm::vec2(d / 2.0f, h / 2.0f));
+    shader.setVec2("uvScale", glm::vec2(1.0f));                    // [OUTSIDE LAB #8] imported models: no tiling
 
-    // moonlit window: wooden frame, cross bars and sill = thin cubes (Lab 4 pillars: scaled cubes).
-    // The glass (night sky with the moon) is drawn in main() with the Lab 3 shader, unlit.
-    glm::vec3 c = s.windowPos, up = WORLD_UP, in = windowInward(s);
-    glm::vec3 along = glm::cross(up, in);                           // direction along the wall
-    float fw = WINDOW_W, fh = WINDOW_H;
-    drawSlab(shader, g_windowFrameTex, c + up * (fh / 2 + 0.05f), glm::vec3(fw + 0.2f, 0.1f, 0.12f), s.windowRotY, glm::vec2(1.0f));
-    drawSlab(shader, g_windowFrameTex, c - up * (fh / 2 + 0.05f), glm::vec3(fw + 0.2f, 0.1f, 0.12f), s.windowRotY, glm::vec2(1.0f));
-    drawSlab(shader, g_windowFrameTex, c + along * (fw / 2 + 0.05f), glm::vec3(0.1f, fh, 0.12f), s.windowRotY, glm::vec2(1.0f));
-    drawSlab(shader, g_windowFrameTex, c - along * (fw / 2 + 0.05f), glm::vec3(0.1f, fh, 0.12f), s.windowRotY, glm::vec2(1.0f));
-    drawSlab(shader, g_windowFrameTex, c, glm::vec3(0.05f, fh, 0.06f), s.windowRotY, glm::vec2(1.0f));            // vertical bar
-    drawSlab(shader, g_windowFrameTex, c + up * 0.25f, glm::vec3(fw, 0.05f, 0.06f), s.windowRotY, glm::vec2(1.0f)); // cross bar
-    drawSlab(shader, g_windowFrameTex, c - up * (fh / 2 + 0.12f) + in * 0.08f, glm::vec3(fw + 0.35f, 0.05f, 0.22f), s.windowRotY, glm::vec2(1.0f)); // sill
+    // floor tiles (top surface at y = 0) and wall segments (their +z face is the inside face). The back and
+    // front walls are longer by the wall thickness at both ends, so the corners are closed.
+    glm::vec3 f = s.floorSize, g = s.wallSize;
+    float lenX = w + 2.0f * g.z, zb = s.halfZ + g.z / 2.0f, xb = s.halfX + g.z / 2.0f;   // wall centre lines
+    // >>> OUTSIDE LAB #14 : how many pieces fit best, and their stretched length
+    int nx = (int)std::round(w / f.x), nz = (int)std::round(d / f.z), n1 = (int)std::round(lenX / g.x), n2 = (int)std::round(d / g.x);
+    float tx = w / nx, tz = d / nz, l1 = lenX / n1, l2 = d / n2;
+    for (int j = 0; j < nz; j++)
+        // <<< OUTSIDE LAB #14
+        drawTiles(shader, s.floorModel, glm::vec3(-s.halfX + tx / 2.0f, -f.y, -s.halfZ + tz * (j + 0.5f)), glm::vec3(tx, 0.0f, 0.0f), nx, 0.0f, glm::vec3(tx / f.x, 1.0f, tz / f.z));
+    drawTiles(shader, s.wallModel, glm::vec3(-lenX / 2.0f + l1 / 2.0f, 0.0f, -zb), glm::vec3(l1, 0.0f, 0.0f), n1,   0.0f, glm::vec3(l1 / g.x, 1.0f, 1.0f));  // back
+    drawTiles(shader, s.wallModel, glm::vec3(-lenX / 2.0f + l1 / 2.0f, 0.0f,  zb), glm::vec3(l1, 0.0f, 0.0f), n1, 180.0f, glm::vec3(l1 / g.x, 1.0f, 1.0f));  // front
+    drawTiles(shader, s.wallModel, glm::vec3(-xb, 0.0f, -d / 2.0f + l2 / 2.0f), glm::vec3(0.0f, 0.0f, l2), n2,  90.0f, glm::vec3(l2 / g.x, 1.0f, 1.0f));  // left
+    drawTiles(shader, s.wallModel, glm::vec3( xb, 0.0f, -d / 2.0f + l2 / 2.0f), glm::vec3(0.0f, 0.0f, l2), n2, -90.0f, glm::vec3(l2 / g.x, 1.0f, 1.0f));  // right
+
+    // moonlit window = the imported window frame, standing on the inside face of its wall (Lab 4 model
+    // matrix). The moon picture is added on top of its glass in main() with the Lab 3 shader, unlit.
+    glm::mat4 model = glm::mat4(1.0f);
+    model = glm::translate(model, s.windowPos + windowInward(s) * (s.windowDepth / 2.0f + 0.01f));
+    model = glm::rotate(model, glm::radians(s.windowRotY), WORLD_UP);
+    shader.setMat4("model", model);
+    s.windowModel->Draw(shader);
 }
 

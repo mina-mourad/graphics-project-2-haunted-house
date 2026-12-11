@@ -93,7 +93,6 @@ void switchScene(int index)
 // =====================================================================================================
 // >>> OUTSIDE LAB #5 : interaction state
 float g_interactTime = 0.0f;
-int   g_hoverObject = -1;                    // object the player can interact with right now
 const float FLY_TIME = 1.0f;
 const float ANIM_TIME = 3.5f;
 // <<< OUTSIDE LAB #5

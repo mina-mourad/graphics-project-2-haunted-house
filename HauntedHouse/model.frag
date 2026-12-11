@@ -62,7 +62,7 @@ struct SpotLight {
     vec3 specular;
 };
 
-#define NR_POINT_LIGHTS 1      // Lab 5: 4 -> one lamp per room
+#define NR_POINT_LIGHTS 2      // Lab 5: 4 -> the flames of the room's light models (2nd one off in the bedroom)
 
 in vec3 FragPos;
 in vec3 Normal;
@@ -82,6 +82,9 @@ vec3 CalcSpotLight(SpotLight light, vec3 normal, vec3 fragPos, vec3 viewDir);
 
 void main()
 {
+    // >>> OUTSIDE LAB #17 : fully see-through texture parts (e.g. the clock's glass) are not drawn
+    if (texture(material.texture_diffuse1, TexCoords).a < 0.1) discard;
+    // <<< OUTSIDE LAB #17
     // properties
     vec3 norm = normalize(Normal);
     vec3 viewDir = normalize(viewPos - FragPos);

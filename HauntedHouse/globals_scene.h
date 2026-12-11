@@ -62,11 +62,9 @@ float g_horrorAmount = 0.0f;                 // 0..1, fades in/out so the horror
 bool  g_flashlightOn = true;                 // F key
 int   g_lampMode = 0;                        // L key = lamp brightness
 const float LAMP_LEVELS[4] = { 1.0f, 0.5f, 0.2f, 0.0f };
-const char* LAMP_NAMES[4] = { "Bright", "Dim", "Very dim", "Off" };
 const glm::vec3 LAMP_COLOR = glm::vec3(1.0f, 0.62f, 0.28f);   // warm flame colour
 
-const float WINDOW_W = 1.4f, WINDOW_H = 1.7f; // moonlit window size (m)
-unsigned int g_windowFrameTex = 0;           // wood texture of the window frame
+const float MOON_ASPECT = 680.0f / 560.0f;   // height / width of textures/moon_window.png
 
 
 // =====================================================================================================
@@ -79,7 +77,10 @@ unsigned int g_windowFrameTex = 0;           // wood texture of the window frame
 // LAB CODE    : Lab 4 Template - "Model ourModel("models/backpack/backpack.obj");" for every model,
 //               and the per-model translate / rotate / scale values used in Part K.
 // OUTSIDE LAB : #1 - the structs below only GROUP the values each model needs so both scenes can be
-//               written as short tables (Scene 1 = 12 models, Scene 2 = 12 models, all different).
+//               written as short tables (8 furniture models per scene, all different, plus an imported
+//               floor tile, wall segment and window frame per scene).
+// All models come from models/<name>/<name>.gltf, already in metres, Y up, origin at the bottom centre,
+// so every scale is 1. "rotY" turns each model so its front faces the way it should in the room.
 // =====================================================================================================
 // >>> OUTSIDE LAB #1 : data structures + 2 helper functions
 enum AnimType { ANIM_NONE, ANIM_ROTATE, ANIM_TRANSLATE, ANIM_SCALE, ANIM_COLOR };
@@ -92,8 +93,6 @@ struct Anim {
 };
 
 struct SceneObject {
-    std::string file;                        // folder + file name inside models/
-    std::string label;                       // shown in the window title when interactive
     Model* model = nullptr;
     glm::vec3 pos = glm::vec3(0.0f);
     float rotY = 0.0f;
@@ -107,13 +106,16 @@ struct SceneObject {
 };
 
 struct Scene {
-    std::string name;
     float halfX, halfZ, height;              // room size -> boundaries
-    unsigned int floorTex, wallTex, ceilingTex;
-    glm::vec3 lampPos;                       // the point light = the flame of the room's lamp
-    int lampObject;                          // which imported model is that lamp (it glows with L)
-    glm::vec3 windowPos;                     // centre of the moonlit window (inside face of a wall)
+    unsigned int ceilingTex;                 // the ceiling stays a textured cube (Lab 5)
+    Model* floorModel;  glm::vec3 floorSize; // imported floor tile (size in m), repeated over the floor
+    Model* wallModel;   glm::vec3 wallSize;  // imported wall segment (size in m), repeated along the walls
+    Model* windowModel; float windowDepth;   // imported window frame and its thickness (m)
+    glm::vec3 lampPos[2];                    // the point lights = the flames of the room's light models
+    int lampObject[2];                       // which imported models give that light (-1 = no 2nd light)
+    glm::vec3 windowPos;                     // bottom centre of the window, on the inside face of a wall
     float windowRotY;                        // -90 = window in the right wall, 90 = in the left wall
+    float moonW, moonUp;                     // width of the moon picture and its centre height in the window
     std::vector<SceneObject> objects;
 };
 
@@ -123,17 +125,16 @@ int g_currentScene = 0;
 void addObject(Scene& s, const std::string& file, glm::vec3 pos, float rotY, float scale, Anim horror = Anim())
 {
     SceneObject o;
-    o.file = file;
     o.model = new Model("models/" + file + "/" + file + ".gltf");   // Lab 4: Model ourModel("models/...");
     o.pos = pos;  o.rotY = rotY;  o.scale = scale;  o.horror = horror;
     s.objects.push_back(o);
 }
 
-void makeInteractive(Scene& s, const std::string& label, Anim anim, float range, float maxAngle,
+void makeInteractive(Scene& s, Anim anim, float range, float maxAngle,
                      glm::vec3 camPos, glm::vec3 camTarget)
 {
     SceneObject& o = s.objects.back();
-    o.label = label;  o.interact = anim;  o.range = range;  o.maxAngle = maxAngle;
+    o.interact = anim;  o.range = range;  o.maxAngle = maxAngle;
     o.camPos = camPos;  o.camTarget = camTarget;
 }
 // <<< OUTSIDE LAB #1
@@ -141,83 +142,78 @@ void makeInteractive(Scene& s, const std::string& label, Anim anim, float range,
 void buildScenes()
 {
     // ---------------- SCENE 1 : THE HAUNTED PARLOR (12 m x 10 m, 3.5 m high) ----------------------
-    // 12 imported models. Interactive (4): rocking chair = ROTATE, grandfather clock = SCALE,
-    // ornate mirror = COLOUR, marble bust = TRANSLATE  -> 4 different animation types.
+    // 8 imported furniture models. Interactive (4): candelabra = TRANSLATE, mirror = COLOUR,
+    // grandfather clock = SCALE, rocking chair = ROTATE  -> 4 different animation types.
+    // Light models: the chandelier (point light 0) and the candelabra (point light 1).
     Scene parlor;
-    parlor.name = "The Haunted Parlor";
     parlor.halfX = 6.0f;  parlor.halfZ = 5.0f;  parlor.height = 3.5f;
-    parlor.floorTex = TextureFromFile("wood_floor_worn.jpg", "textures");       // Lab 4 model.h
-    parlor.wallTex = TextureFromFile("decrepit_wallpaper.jpg", "textures");
-    parlor.ceilingTex = TextureFromFile("dark_paneled_wood.jpg", "textures");
-    //                         position                      rotY   scale  horror animation (H key)
-    addObject(parlor, "sofa_03",             glm::vec3(-5.40f, 0.00f,  0.00f),  90.0f, 1.00f);
-    addObject(parlor, "gothic_coffee_table", glm::vec3(-3.60f, 0.00f,  0.00f),   0.0f, 0.90f);
-    addObject(parlor, "brass_candleholders", glm::vec3(-3.60f, 0.50f,  0.00f),  90.0f, 0.80f);
-    addObject(parlor, "ArmChair_01",         glm::vec3(-3.60f, 0.00f,  2.00f), 180.0f, 1.00f,
-              Anim{ ANIM_TRANSLATE, glm::vec3(1.0f, 0.0f, 0.0f), 0.6f, 0.8f });   // slides on its own
-    addObject(parlor, "Chandelier_03",       glm::vec3( 0.00f, 3.50f,  0.00f),   0.0f, 1.20f,
-              Anim{ ANIM_ROTATE, glm::vec3(0.0f, 0.0f, 1.0f), 12.0f, 1.5f });     // swings
-    addObject(parlor, "ClassicConsole_01",   glm::vec3( 0.00f, 0.00f, -4.60f),   0.0f, 1.00f);
-    addObject(parlor, "fancy_picture_frame_01", glm::vec3(0.00f, 2.10f, -4.98f), 0.0f, 1.80f);
-    addObject(parlor, "marble_bust_01",      glm::vec3( 0.35f, 0.95f, -4.65f),   0.0f, 1.20f);
-    makeInteractive(parlor, "Marble Bust (levitates)", Anim{ ANIM_TRANSLATE, glm::vec3(0.0f, 1.0f, 0.0f), 0.45f, 3.0f },
-                    2.6f, 35.0f, glm::vec3(0.35f, 1.45f, -3.35f), glm::vec3(0.35f, 1.40f, -4.65f));
-    addObject(parlor, "ornate_mirror_01",    glm::vec3(-2.60f, 1.75f, -4.98f),   0.0f, 1.60f);
-    makeInteractive(parlor, "Ornate Mirror (bleeds red)", Anim{ ANIM_COLOR, glm::vec3(1.0f, 0.05f, 0.05f), 1.0f, 6.0f },
-                    2.6f, 35.0f, glm::vec3(-2.60f, 1.70f, -3.50f), glm::vec3(-2.60f, 1.69f, -4.95f));
-    addObject(parlor, "vintage_grandfather_clock_01", glm::vec3(4.60f, 0.00f, -4.76f), 0.0f, 1.00f);
-    makeInteractive(parlor, "Grandfather Clock (breathes)", Anim{ ANIM_SCALE, glm::vec3(0.0f), 0.15f, 5.0f },
-                    2.8f, 35.0f, glm::vec3(4.40f, 1.25f, -2.30f), glm::vec3(4.60f, 1.10f, -4.70f));
-    addObject(parlor, "Rockingchair_01",     glm::vec3( 3.60f, -0.10f, 1.20f), -90.0f, 1.00f,
-              Anim{ ANIM_ROTATE, glm::vec3(1.0f, 0.0f, 0.0f), 10.0f, 2.5f });     // rocks on its own
-    makeInteractive(parlor, "Rocking Chair (rocks)", Anim{ ANIM_ROTATE, glm::vec3(1.0f, 0.0f, 0.0f), 14.0f, 4.0f },
-                    2.6f, 35.0f, glm::vec3(2.40f, 1.15f, 1.45f), glm::vec3(3.60f, 0.55f, 1.20f));
-    // the point light = an imported brass lantern standing on the console table (L = brightness)
-    addObject(parlor, "Lantern_01",          glm::vec3(-0.45f, 0.95f, -4.60f),  20.0f, 1.60f);
-    parlor.lampObject = (int)parlor.objects.size() - 1;
-    parlor.lampPos = glm::vec3(-0.45f, 1.20f, -4.40f);
+    parlor.ceilingTex = TextureFromFile("dark_paneled_wood.jpg", "textures");          // Lab 4 model.h
+    parlor.floorModel = new Model("models/parlor_floor/parlor_floor.gltf");    parlor.floorSize = glm::vec3(6.00f, 0.06f, 6.00f);
+    parlor.wallModel = new Model("models/parlor_wall/parlor_wall.gltf");      parlor.wallSize = glm::vec3(1.75f, 3.50f, 0.26f);
+    parlor.windowModel = new Model("models/parlor_window/parlor_window.gltf");  parlor.windowDepth = 0.05f;
+    //                         position                         rotY   scale  horror animation (H key)
+    addObject(parlor, "parlor_console",    glm::vec3( 0.00f, 0.00f, -4.72f),    0.0f, 1.0f);   // back wall
+    addObject(parlor, "parlor_candelabra", glm::vec3( 0.00f, 0.80f, -4.72f),    0.0f, 1.0f);   // on the console
+    makeInteractive(parlor, Anim{ ANIM_TRANSLATE, glm::vec3(0.0f, 1.0f, 0.0f), 0.45f, 3.0f },   // Candelabra (levitates)
+                    2.4f, 35.0f, glm::vec3(0.00f, 1.35f, -3.75f), glm::vec3(0.00f, 1.20f, -4.72f));
+    parlor.lampObject[1] = (int)parlor.objects.size() - 1;
+    parlor.lampPos[1] = glm::vec3(0.00f, 1.40f, -4.60f);                        // just above the 3 candles
+    addObject(parlor, "parlor_mirror",     glm::vec3(-3.00f, 0.85f, -4.94f),    0.0f, 1.0f);   // hangs on the back wall
+    makeInteractive(parlor, Anim{ ANIM_COLOR, glm::vec3(1.0f, 0.05f, 0.05f), 1.0f, 6.0f },   // Mirror (bleeds red)
+                    2.6f, 35.0f, glm::vec3(-3.00f, 1.50f, -3.55f), glm::vec3(-3.00f, 1.50f, -4.94f));
+    addObject(parlor, "parlor_clock",      glm::vec3( 4.40f, 0.00f, -4.76f),    0.0f, 1.0f);
+    makeInteractive(parlor, Anim{ ANIM_SCALE, glm::vec3(0.0f), 0.15f, 5.0f },   // Grandfather Clock (breathes)
+                    2.8f, 35.0f, glm::vec3(4.40f, 1.20f, -2.45f), glm::vec3(4.40f, 1.10f, -4.76f));
+    addObject(parlor, "parlor_rocking_chair", glm::vec3(3.90f, 0.00f, -0.60f),  0.0f, 1.0f,    // faces the window
+              Anim{ ANIM_ROTATE, glm::vec3(0.0f, 0.0f, 1.0f), 10.0f, 2.5f });      // rocks on its own
+    makeInteractive(parlor, Anim{ ANIM_ROTATE, glm::vec3(0.0f, 0.0f, 1.0f), 14.0f, 4.0f },   // Rocking Chair (rocks)
+                    2.6f, 35.0f, glm::vec3(3.90f, 0.95f, 0.85f), glm::vec3(3.90f, 0.50f, -0.60f));
+    addObject(parlor, "parlor_desk",       glm::vec3(-5.74f, 0.00f, -1.80f),   90.0f, 1.0f);   // left wall
+    addObject(parlor, "parlor_armchair",   glm::vec3(-4.90f, 0.00f,  0.60f),  100.0f, 1.0f,
+              Anim{ ANIM_TRANSLATE, glm::vec3(1.0f, 0.0f, 0.0f), 0.6f, 0.8f });    // slides on its own
+    // the chandelier hangs from the ceiling (its top at 3.5 m)
+    addObject(parlor, "parlor_chandelier", glm::vec3(-1.50f, 1.70f, -1.00f),    0.0f, 1.0f,
+              Anim{ ANIM_ROTATE, glm::vec3(0.0f, 1.0f, 0.0f), 35.0f, 0.6f });     // turns slowly by itself
+    parlor.lampObject[0] = (int)parlor.objects.size() - 1;
+    parlor.lampPos[0] = glm::vec3(-1.50f, 1.85f, -1.00f);                       // at the ring of candles
     // the moon (directional light) shines in through a window in the right wall, next to the rocking chair
-    parlor.windowPos = glm::vec3(5.99f, 1.85f, -1.50f);   parlor.windowRotY = -90.0f;
+    parlor.windowPos = glm::vec3(6.00f, 0.60f, -1.50f);   parlor.windowRotY = -90.0f;
+    parlor.moonW = 1.10f;  parlor.moonUp = 1.13f;
     g_scenes.push_back(parlor);
 
-    // ---------------- SCENE 2 : THE ABANDONED MASTER BEDROOM (10 m x 10 m, 3.2 m high) ------------
-    // 12 imported models (none of them used in the parlor). Interactive (4): gothic chair = ROTATE,
-    // suitcase = TRANSLATE, vase = SCALE, painting = COLOUR.
+    // ---------------- SCENE 2 : THE ABANDONED MASTER BEDROOM (10.7 m x 10.7 m, 3.5 m high) ---------
+    // 8 imported furniture models (none of them used in the parlor). Interactive (4): chair = ROTATE,
+    // suitcase = TRANSLATE, vase = SCALE, painting = COLOUR. Light model: the oil lamp on the nightstand.
     Scene bedroom;
-    bedroom.name = "The Abandoned Master Bedroom";
-    bedroom.halfX = 5.0f;  bedroom.halfZ = 5.0f;  bedroom.height = 3.2f;
-    bedroom.floorTex = TextureFromFile("old_planks_02.jpg", "textures");
-    bedroom.wallTex = TextureFromFile("worn_cracked_plaster.jpg", "textures");
+    bedroom.halfX = 5.35f;  bedroom.halfZ = 5.35f;  bedroom.height = 3.5f;
     bedroom.ceilingTex = TextureFromFile("worn_plaster_wall.jpg", "textures");
-    addObject(bedroom, "GothicBed_01",         glm::vec3( 0.00f, 0.00f, -3.90f),   0.0f, 1.00f,
+    bedroom.floorModel = new Model("models/bedroom_floor/bedroom_floor.gltf");    bedroom.floorSize = glm::vec3(2.00f, 0.09f, 1.42f);
+    bedroom.wallModel = new Model("models/bedroom_wall/bedroom_wall.gltf");      bedroom.wallSize = glm::vec3(5.69f, 3.50f, 0.48f);
+    bedroom.windowModel = new Model("models/bedroom_window/bedroom_window.gltf");  bedroom.windowDepth = 0.12f;
+    addObject(bedroom, "bedroom_bed",        glm::vec3( 0.00f, 0.00f, -4.32f),    0.0f, 1.0f,  // head on the back wall
               Anim{ ANIM_TRANSLATE, glm::vec3(0.0f, 1.0f, 0.0f), 0.35f, 1.0f });  // levitates slowly
-    addObject(bedroom, "ClassicNightstand_01", glm::vec3(-1.30f, 0.00f, -4.70f),   0.0f, 1.00f);
-    addObject(bedroom, "vintage_oil_lamp",     glm::vec3(-1.30f, 0.70f, -4.70f),   0.0f, 0.80f);
-    addObject(bedroom, "GothicCommode_01",     glm::vec3(-4.65f, 0.00f, -1.20f),  90.0f, 1.00f);
-    addObject(bedroom, "GothicCabinet_01",     glm::vec3( 4.35f, 0.00f, -2.60f), -90.0f, 1.00f,
+    addObject(bedroom, "bedroom_nightstand", glm::vec3(-1.00f, 0.00f, -5.00f),  180.0f, 1.0f);
+    addObject(bedroom, "bedroom_lamp",       glm::vec3(-1.00f, 0.60f, -5.08f),    0.0f, 1.0f);  // on the nightstand
+    bedroom.lampObject[0] = (int)bedroom.objects.size() - 1;
+    bedroom.lampPos[0] = glm::vec3(-1.00f, 0.72f, -5.00f);                      // at the lantern's glass
+    bedroom.lampObject[1] = -1;  bedroom.lampPos[1] = glm::vec3(0.0f);          // only one light model here
+    addObject(bedroom, "bedroom_wardrobe",   glm::vec3( 4.90f, 0.00f, -2.90f),   90.0f, 1.0f,  // doors face the room
               Anim{ ANIM_ROTATE, glm::vec3(0.0f, 0.0f, 1.0f), 2.5f, 18.0f });     // trembles
-    addObject(bedroom, "treasure_chest",       glm::vec3( 0.00f, 0.00f, -2.45f),   0.0f, 0.90f);
-    addObject(bedroom, "lantern_chandelier_01", glm::vec3(0.00f, 3.20f, -0.50f),   0.0f, 1.00f,
-              Anim{ ANIM_ROTATE, glm::vec3(1.0f, 0.0f, 0.0f), 14.0f, 1.3f });     // swings
-    addObject(bedroom, "spinning_wheel_01",    glm::vec3(-3.60f, 0.00f,  3.40f),  45.0f, 1.00f,
-              Anim{ ANIM_ROTATE, glm::vec3(0.0f, 1.0f, 0.0f), 40.0f, 0.7f });     // turns by itself
-    addObject(bedroom, "antique_ceramic_vase_01", glm::vec3(-4.65f, 1.21f, -1.20f), 0.0f, 1.00f);
-    makeInteractive(bedroom, "Ceramic Vase (swells)", Anim{ ANIM_SCALE, glm::vec3(0.0f), 0.6f, 4.0f },
-                    2.6f, 35.0f, glm::vec3(-3.55f, 1.60f, -1.20f), glm::vec3(-4.65f, 1.45f, -1.20f));
-    addObject(bedroom, "vintage_suitcase",     glm::vec3( 3.90f, 0.00f,  0.60f), -90.0f, 0.80f);
-    makeInteractive(bedroom, "Old Suitcases (jump)", Anim{ ANIM_TRANSLATE, glm::vec3(0.0f, 1.0f, 0.0f), 0.6f, 8.0f },
-                    2.5f, 35.0f, glm::vec3(2.90f, 0.90f, 0.60f), glm::vec3(3.90f, 0.45f, 0.60f));
-    addObject(bedroom, "WoodenChair_01",       glm::vec3( 2.60f, 0.00f,  2.60f), -135.0f, 0.75f);
-    makeInteractive(bedroom, "Gothic Chair (spins)", Anim{ ANIM_ROTATE, glm::vec3(0.0f, 1.0f, 0.0f), 180.0f, 3.0f },
-                    2.8f, 35.0f, glm::vec3(1.65f, 1.20f, 1.65f), glm::vec3(2.60f, 0.85f, 2.60f));
-    addObject(bedroom, "fancy_picture_frame_02", glm::vec3(0.00f, 2.35f, -4.98f),  0.0f, 1.50f);
-    makeInteractive(bedroom, "Portrait (turns blood red)", Anim{ ANIM_COLOR, glm::vec3(1.0f, 0.0f, 0.0f), 1.0f, 8.0f },
-                    3.6f, 30.0f, glm::vec3(0.00f, 2.30f, -3.40f), glm::vec3(0.00f, 2.35f, -4.95f));
-    // the point light = the imported oil lamp on the nightstand (object 2, L = brightness)
-    bedroom.lampObject = 2;
-    bedroom.lampPos = glm::vec3(-1.3f, 1.20f, -4.50f);
-    // the moon shines in through a window in the left wall, between the commode and the spinning wheel
-    bedroom.windowPos = glm::vec3(-4.99f, 1.70f, 1.30f);  bedroom.windowRotY = 90.0f;
+    addObject(bedroom, "bedroom_vase",       glm::vec3(-4.85f, 0.00f, -4.85f),    0.0f, 1.0f);  // back left corner
+    makeInteractive(bedroom, Anim{ ANIM_SCALE, glm::vec3(0.0f), 0.6f, 4.0f },   // Vase (swells)
+                    2.4f, 35.0f, glm::vec3(-4.05f, 0.80f, -4.05f), glm::vec3(-4.85f, 0.25f, -4.85f));
+    addObject(bedroom, "bedroom_suitcase",   glm::vec3( 4.95f, 0.00f,  0.60f),  -90.0f, 1.0f);  // right wall
+    makeInteractive(bedroom, Anim{ ANIM_TRANSLATE, glm::vec3(0.0f, 1.0f, 0.0f), 0.5f, 8.0f },   // Old Suitcase (jumps)
+                    2.5f, 35.0f, glm::vec3(3.55f, 0.95f, 0.60f), glm::vec3(4.95f, 0.30f, 0.60f));
+    addObject(bedroom, "bedroom_chair",      glm::vec3( 2.60f, 0.00f,  2.60f),   45.0f, 1.0f);  // faces the bed
+    makeInteractive(bedroom, Anim{ ANIM_ROTATE, glm::vec3(0.0f, 1.0f, 0.0f), 180.0f, 3.0f },   // Wooden Chair (spins)
+                    2.8f, 35.0f, glm::vec3(1.60f, 1.05f, 1.60f), glm::vec3(2.60f, 0.50f, 2.60f));
+    addObject(bedroom, "bedroom_painting",   glm::vec3( 0.00f, 1.05f, -5.30f),    0.0f, 1.0f);  // above the bed
+    makeInteractive(bedroom, Anim{ ANIM_COLOR, glm::vec3(1.0f, 0.0f, 0.0f), 1.0f, 8.0f },   // Portrait (turns blood red)
+                    3.2f, 30.0f, glm::vec3(0.00f, 1.50f, -4.10f), glm::vec3(0.00f, 1.50f, -5.30f));
+    // the moon shines in through a window in the left wall
+    bedroom.windowPos = glm::vec3(-5.35f, 0.70f, 1.30f);  bedroom.windowRotY = 90.0f;
+    bedroom.moonW = 0.56f;  bedroom.moonUp = 1.08f;
     g_scenes.push_back(bedroom);
 }
 

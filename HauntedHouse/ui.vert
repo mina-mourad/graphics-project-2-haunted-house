@@ -1,6 +1,6 @@
 #version 430 core
 // =====================================================================================
-// ui.vert - 2D on-screen buttons (Top / Front / Side / Perspective) and the "Press E" hint
+// ui.vert - 2D on-screen buttons (Top / Front / Side / Perspective) and the moon picture
 // -------------------------------------------------------------------------------------
 // REQUIREMENT : "The screen must show four separate buttons that can be pressed using the
 //               keyboard keys (combination of keyboard and mouse buttons is acceptable)."

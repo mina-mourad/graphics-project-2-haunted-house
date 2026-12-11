@@ -64,7 +64,7 @@ public:
             shader.setInt(("material." + name + number), i);
             glBindTexture(GL_TEXTURE_2D, textures[i].id);
         }
-        // >>> OUTSIDE LAB #9 (project file, 2 lines): the Poly Haven .gltf models ship NO specular
+        // >>> OUTSIDE LAB #9 (project file, 2 lines): the imported .gltf models ship NO specular
         // map, so "material.texture_specular1" would keep whatever unit the previous mesh used.
         // When this mesh has no specular map, read the specular from its diffuse map (unit 0).
         if (specularNr == 1)
