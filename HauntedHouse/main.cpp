@@ -397,15 +397,24 @@ int findInteractable()
     for (int i = 0; i < (int)s.objects.size(); i++)
     {
         const SceneObject& o = s.objects[i];
-        if (o.interact.type == ANIM_NONE) continue;
+        if (o.interact.type == ANIM_NONE)
+        {
+            continue;
+        }
         glm::vec3 toObject = o.camTarget - g_cameraPos;
         toObject.y = 0.0f;
         float distance = glm::length(toObject);
         float theta = glm::dot(flatFront, glm::normalize(toObject));            // Lab 5 spotlight
-        if (distance < o.range && theta > glm::cos(glm::radians(o.maxAngle)) && distance < bestDist)
+        if (distance < o.range)
         {
-            best = i;
-            bestDist = distance;
+            if (theta > glm::cos(glm::radians(o.maxAngle)))
+            {
+                if (distance < bestDist)
+                {
+                    best = i;
+                    bestDist = distance;
+                }
+            }
         }
     }
     return best;
@@ -413,9 +422,15 @@ int findInteractable()
 
 void startInteraction()          // E key
 {
-    if (g_activeObject >= 0) return;          // already interacting
+    if (g_activeObject >= 0)
+    {
+        return;          // already interacting
+    }
     int i = findInteractable();
-    if (i < 0) return;                        // outside range / angle -> NO action
+    if (i < 0)
+    {
+        return;                        // outside range / angle -> NO action
+    }
     g_activeObject = i;                       // [OUTSIDE LAB #5]
     g_interactTime = 0.0f;                    // [OUTSIDE LAB #5]
     soundPlay("creak");                       // [OUTSIDE LAB #11] BONUS: object interaction
@@ -425,7 +440,10 @@ void startInteraction()          // E key
 float interactionEnvelope()
 {
     float a = g_interactTime - FLY_TIME;
-    if (a <= 0.0f || a >= ANIM_TIME) return 0.0f;
+    if (a <= 0.0f || a >= ANIM_TIME)
+    {
+        return 0.0f;
+    }
     return std::sin(3.14159f * a / ANIM_TIME);
 }
 // <<< OUTSIDE LAB #5
@@ -435,13 +453,21 @@ glm::mat4 applyAnim(glm::mat4 model, const Anim& a, float t, float amount, glm::
 {
     float wave = std::sin(t * a.speed);                                        // Lab 2: sin(t)
     if (a.type == ANIM_ROTATE)
+    {
         model = glm::rotate(model, glm::radians(a.amount * wave * amount), a.axis);           // Lab 4
+    }
     if (a.type == ANIM_TRANSLATE)
+    {
         model = glm::translate(model, a.axis * (a.amount * amount * (0.5f + 0.5f * wave)));   // Lab 4
+    }
     if (a.type == ANIM_SCALE)
+    {
         model = glm::scale(model, glm::vec3(1.0f + a.amount * amount * (0.75f + 0.25f * wave))); // Lab 2 pulse
+    }
     if (a.type == ANIM_COLOR)
+    {
         tint = glm::mix(glm::vec3(1.0f), a.axis, amount * (0.75f + 0.25f * wave));          // Lab 3 mix
+    }
     return model;
 }
 // <<< OUTSIDE LAB #6
@@ -471,7 +497,9 @@ void selectView(int view)
 {
     // >>> OUTSIDE LAB #4
     if (view == VIEW_PERSPECTIVE && g_viewMode == VIEW_PERSPECTIVE)
+    {
         g_thirdPerson = !g_thirdPerson;      // 4 again = toggle first / third person
+    }
     g_viewMode = view;                       // 4 from Top/Front/Side = back to normal navigation
     // <<< OUTSIDE LAB #4
     soundPlay("whoosh");                     // [OUTSIDE LAB #11] BONUS: camera views
@@ -562,8 +590,14 @@ void mouseButtonCallback(GLFWwindow* window, int button, int action, int /*mods*
             glm::vec2 d = glm::vec2(t * glm::vec4(-0.5f,  0.5f, 0.0f, 1.0f));
             if (pointInTriangle(cursorNDC, a, b, c) || pointInTriangle(cursorNDC, c, d, a))
             {
-                if (i < 4) selectView(i);
-                else soundToggleMute();      // 5th button = MUTE (BONUS, sound.h)
+                if (i < 4)
+                {
+                    selectView(i);
+                }
+                else
+                {
+                    soundToggleMute();      // 5th button = MUTE (BONUS, sound.h)
+                }
             }
         }
     }
@@ -615,27 +649,53 @@ void keyCallback(GLFWwindow* window, int key, int /*scancode*/, int action, int 
     if (action != GLFW_PRESS) return;
 
     switch (key) {
-    case GLFW_KEY_ESCAPE: glfwSetWindowShouldClose(window, true); break;
-    case GLFW_KEY_R:      resetCamera(); break;
+    case GLFW_KEY_ESCAPE:
+        glfwSetWindowShouldClose(window, true);
+        break;
+    case GLFW_KEY_R:
+        resetCamera();
+        break;
     // view buttons
-    case GLFW_KEY_1:      selectView(VIEW_TOP); break;
-    case GLFW_KEY_2:      selectView(VIEW_FRONT); break;
-    case GLFW_KEY_3:      selectView(VIEW_SIDE); break;
-    case GLFW_KEY_4:      selectView(VIEW_PERSPECTIVE); break;
+    case GLFW_KEY_1:
+        selectView(VIEW_TOP);
+        break;
+    case GLFW_KEY_2:
+        selectView(VIEW_FRONT);
+        break;
+    case GLFW_KEY_3:
+        selectView(VIEW_SIDE);
+        break;
+    case GLFW_KEY_4:
+        selectView(VIEW_PERSPECTIVE);
+        break;
     // interaction
-    case GLFW_KEY_E:      startInteraction(); break;
+    case GLFW_KEY_E:
+        startInteraction();
+        break;
     // horror effect toggle (any scene, any time)
     case GLFW_KEY_H:
         g_horror = !g_horror;
-        if (g_horror) soundPlay("horror");   // [OUTSIDE LAB #11] BONUS: horror toggle
+        if (g_horror) {
+            soundPlay("horror");   // [OUTSIDE LAB #11] BONUS: horror toggle
+        }
         break;
     // lights change with keys (Lab 4: case GLFW_KEY_F: g_wireframe = !g_wireframe;)
-    case GLFW_KEY_F:      g_flashlightOn = !g_flashlightOn; break;
-    case GLFW_KEY_L:      g_lampMode = (g_lampMode + 1) % 4; break;   // lamp: bright / dim / very dim / off
-    case GLFW_KEY_M:      soundToggleMute(); break; // BONUS: mute (sound.h)
+    case GLFW_KEY_F:
+        g_flashlightOn = !g_flashlightOn;
+        break;
+    case GLFW_KEY_L:
+        g_lampMode = (g_lampMode + 1) % 4;   // lamp: bright / dim / very dim / off
+        break;
+    case GLFW_KEY_M:
+        soundToggleMute(); // BONUS: mute (sound.h)
+        break;
     // scenes
-    case GLFW_KEY_F1:     switchScene(0); break;
-    case GLFW_KEY_F2:     switchScene(1); break;
+    case GLFW_KEY_F1:
+        switchScene(0);
+        break;
+    case GLFW_KEY_F2:
+        switchScene(1);
+        break;
     }
 }
 
@@ -1030,11 +1090,19 @@ int main()
         Scene& scene = g_scenes[g_currentScene];
 
         // >>> OUTSIDE LAB #5 / #7 : advance the interaction timer and the horror fade (0..1)
-        g_hoverObject = (g_activeObject < 0) ? findInteractable() : -1;
+        if (g_activeObject < 0)
+        {
+            g_hoverObject = findInteractable();
+        }
+        else
+        {
+            g_hoverObject = -1;
+        }
         if (g_activeObject >= 0)
         {
             g_interactTime += deltaTime;
-            if (g_interactTime >= 2.0f * FLY_TIME + ANIM_TIME) {
+            if (g_interactTime >= 2.0f * FLY_TIME + ANIM_TIME)
+            {
                 g_activeObject = -1;               // done -> object is back in its initial state
                 g_viewMode = VIEW_PERSPECTIVE;     // -> camera back to normal navigation
             }
@@ -1043,9 +1111,15 @@ int main()
         // <<< OUTSIDE LAB #5 / #7
 
         // ---------------- camera: view + projection (Part F) ----------------
-        float aspect = (g_screenHeight > 0)
-            ? static_cast<float>(g_screenWidth) / static_cast<float>(g_screenHeight)
-            : 1.0f;
+        float aspect;
+        if (g_screenHeight > 0)
+        {
+            aspect = static_cast<float>(g_screenWidth) / static_cast<float>(g_screenHeight);
+        }
+        else
+        {
+            aspect = 1.0f;
+        }
         glm::vec3 eye, target, up = WORLD_UP;
         getPlayerCamera(eye, target);
         glm::mat4 projection = glm::perspective(glm::radians(g_fov), aspect, NEAR_PLANE, FAR_PLANE);
@@ -1055,8 +1129,14 @@ int main()
             // >>> OUTSIDE LAB #5 : fly to the object's camera, stay, fly back (glm::mix = lerp)
             const SceneObject& o = scene.objects[g_activeObject];
             float k = 1.0f;
-            if (g_interactTime < FLY_TIME) k = g_interactTime / FLY_TIME;
-            else if (g_interactTime > FLY_TIME + ANIM_TIME) k = 1.0f - (g_interactTime - FLY_TIME - ANIM_TIME) / FLY_TIME;
+            if (g_interactTime < FLY_TIME)
+            {
+                k = g_interactTime / FLY_TIME;
+            }
+            else if (g_interactTime > FLY_TIME + ANIM_TIME)
+            {
+                k = 1.0f - (g_interactTime - FLY_TIME - ANIM_TIME) / FLY_TIME;
+            }
             k = glm::clamp(k, 0.0f, 1.0f);
             eye = glm::mix(eye, o.camPos, k);
             target = glm::mix(target, o.camTarget, k);
@@ -1066,18 +1146,21 @@ int main()
         {
             // >>> OUTSIDE LAB #4 : orthographic Top / Front / Side cameras that frame the whole room
             float halfH;
-            if (g_viewMode == VIEW_TOP) {
+            if (g_viewMode == VIEW_TOP)
+            {
                 eye = glm::vec3(0.0f, scene.height - 0.06f, 0.0f);
                 target = eye + glm::vec3(0.0f, -1.0f, 0.0f);
                 up = glm::vec3(0.0f, 0.0f, -1.0f);
                 halfH = glm::max(scene.halfZ, scene.halfX / aspect) + 0.3f;
             }
-            else if (g_viewMode == VIEW_FRONT) {
+            else if (g_viewMode == VIEW_FRONT)
+            {
                 eye = glm::vec3(0.0f, scene.height / 2.0f, scene.halfZ - 0.06f);
                 target = eye + glm::vec3(0.0f, 0.0f, -1.0f);
                 halfH = glm::max(scene.height / 2.0f, scene.halfX / aspect) + 0.2f;
             }
-            else {
+            else
+            {
                 eye = glm::vec3(scene.halfX - 0.06f, scene.height / 2.0f, 0.0f);
                 target = eye + glm::vec3(-1.0f, 0.0f, 0.0f);
                 halfH = glm::max(scene.height / 2.0f, scene.halfZ / aspect) + 0.2f;
@@ -1140,7 +1223,10 @@ int main()
             model = glm::translate(model, o.pos);
             model = glm::rotate(model, glm::radians(o.rotY), WORLD_UP);
             model = applyAnim(model, o.horror, t, g_horrorAmount, tint);                     // [OUTSIDE LAB #6]
-            if (i == g_activeObject) model = applyAnim(model, o.interact, t, env, tint);     // [OUTSIDE LAB #6]
+            if (i == g_activeObject)
+            {
+                model = applyAnim(model, o.interact, t, env, tint);     // [OUTSIDE LAB #6]
+            }
             model = glm::scale(model, glm::vec3(o.scale));
             if (i == scene.lampObject) tint *= 1.0f + 1.2f * LAMP_LEVELS[g_lampMode];        // [OUTSIDE LAB #13] lamp glows (L)
             modelShader.setMat4("model", model);
@@ -1185,9 +1271,26 @@ int main()
         for (int i = 0; i < 5; i++)                 // 4 view buttons + MUTE
         {
             uiShader.setMat4("u_Transform", buttonTransform(i));
-            uiShader.setFloat("u_Highlight", (i == g_viewMode) ? 0.35f : 0.0f);   // active button = yellow
-            if (i < 4) glBindTexture(GL_TEXTURE_2D, buttonTex[i]);
-            else glBindTexture(GL_TEXTURE_2D, g_soundMuted ? mutedTex : soundTex);
+            if (i == g_viewMode)
+            {
+                uiShader.setFloat("u_Highlight", 0.35f);   // active button = yellow
+            }
+            else
+            {
+                uiShader.setFloat("u_Highlight", 0.0f);
+            }
+            if (i < 4)
+            {
+                glBindTexture(GL_TEXTURE_2D, buttonTex[i]);
+            }
+            else if (g_soundMuted)
+            {
+                glBindTexture(GL_TEXTURE_2D, mutedTex);
+            }
+            else
+            {
+                glBindTexture(GL_TEXTURE_2D, soundTex);
+            }
             glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
         }
         if (g_hoverObject >= 0)                     // "Press E" only when in range AND looking at it
