@@ -5,7 +5,8 @@
 // Only valid when included from main.cpp.
 // =====================================================================================================
 // PART C - CAMERA VECTORS / RESET
-// LAB CODE  : Lab 4 - Lab4Camera.cpp -> updateCameraVectors(), clampPitch(), resetCamera()  (exact)
+// LAB CODE  : Lab 4 - Lab4Camera.cpp -> updateCameraVectors(), clampPitch(), resetCamera()  (exact, except
+//             that g_cameraUp is not kept: every lookAt here uses WORLD_UP)
 // EXACT LAB :
 //   front.x = std::cos(yawRad) * std::cos(pitchRad);
 //   front.y = std::sin(pitchRad);
@@ -27,7 +28,6 @@ void updateCameraVectors()
     g_cameraFront = glm::normalize(front);
 
     g_cameraRight = glm::normalize(glm::cross(g_cameraFront, WORLD_UP));
-    g_cameraUp = glm::normalize(glm::cross(g_cameraRight, g_cameraFront));
 }
 
 void clampPitch()

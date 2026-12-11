@@ -36,7 +36,7 @@
 //       flashlight follows the focus camera while interacting
 //   #6  applyAnim(): one function for rotate / translate / scale / colour animations
 //   #7  horror effect: fade in/out amount, camera-shake offsets, scary light values
-//   #8  uvScale in model.vert (texture tiling on the ceiling)                            (shader)
+//   #8  (removed - the ceiling texture is no longer tiled)
 //   #9  mesh.h: use diffuse map as specular map when a model has none                   (2 lines)
 //   #10 model.h: aiProcess_PreTransformVertices flag                                     (1 flag)
 //   #11 (removed - the optional sound bonus is not in the project)
@@ -281,30 +281,13 @@ int main()
         }
         else if (g_viewMode != VIEW_PERSPECTIVE)
         {
-            // >>> OUTSIDE LAB #4 : orthographic Top / Front / Side cameras that frame the whole room
-            float halfH;
-            if (g_viewMode == VIEW_TOP) {
-                eye = glm::vec3(0.0f, scene.height - 0.06f, 0.0f);
-                target = eye + glm::vec3(0.0f, -1.0f, 0.0f);
-                up = glm::vec3(0.0f, 0.0f, -1.0f);
-                halfH = glm::max(scene.halfZ, scene.halfX / aspect) + 0.3f;
-            }
-            else if (g_viewMode == VIEW_FRONT) {
-                eye = glm::vec3(0.0f, scene.height / 2.0f, scene.halfZ - 0.06f);
-                target = eye + glm::vec3(0.0f, 0.0f, -1.0f);
-                halfH = glm::max(scene.height / 2.0f, scene.halfX / aspect) + 0.2f;
-            }
-            else {
-                // stand on the wall OPPOSITE the window (no sill in front), looking towards the window
-                eye = glm::vec3(scene.windowIn.x * (scene.halfX - 0.06f), scene.height / 2.0f, 0.0f);
-                target = eye - scene.windowIn;
-                halfH = glm::max(scene.height / 2.0f, scene.halfZ / aspect) + 0.2f;
-            }
-            // keep the room BELOW the 4 buttons: its top edge goes to the buttons' lower edge (buttonTransform)
-            float stripBottom = (buttonTransform(0) * glm::vec4(0.0f, -0.5f, 0.0f, 1.0f)).y;
-            float fitH = 2.0f * halfH / (1.0f + stripBottom);    // room now spans NDC -1 .. stripBottom
-            eye += up * (fitH - halfH);  target += up * (fitH - halfH);
-            halfH = fitH;
+            // >>> OUTSIDE LAB #4 : orthographic Top / Front / Side cameras; their position and size per room
+            // are set in buildScenes() so the whole room fits below the 4 buttons
+            eye = scene.orthoEye[g_viewMode];
+            float halfH = scene.orthoHalfH[g_viewMode];
+            if (g_viewMode == VIEW_TOP) { target = eye + glm::vec3(0.0f, -1.0f, 0.0f); up = glm::vec3(0.0f, 0.0f, -1.0f); }
+            else if (g_viewMode == VIEW_FRONT) target = eye + glm::vec3(0.0f, 0.0f, -1.0f);
+            else target = eye - scene.windowIn;     // Side: from the wall opposite the window, looking at it
             // <<< OUTSIDE LAB #4
             float orthoHalfH = halfH;                              // Lab 4 (exact)
             float orthoHalfW = halfH * aspect;
@@ -355,7 +338,6 @@ int main()
         //               Lab 5: model = glm::rotate(model, glm::radians(angle), glm::vec3(1.0f, 0.3f, 0.5f));
         // ---------------------------------------------------------------------------------------------
         modelShader.setFloat("material.shininess", 32.0f);
-        modelShader.setVec2("uvScale", glm::vec2(1.0f));             // [OUTSIDE LAB #8] no tiling
         float env = interactionEnvelope();
         for (int i = 0; i < (int)scene.objects.size(); i++)
         {
@@ -366,7 +348,7 @@ int main()
             model = glm::rotate(model, glm::radians(o.rotY), WORLD_UP);
             model = applyAnim(model, o.horror, t, g_horrorAmount, tint);                     // [OUTSIDE LAB #6]
             if (i == g_activeObject) model = applyAnim(model, o.interact, t, env, tint);     // [OUTSIDE LAB #6]
-            model = glm::scale(model, glm::vec3(o.scale));
+            model = glm::scale(model, glm::vec3(1.0f));                // the models are already in metres
             if (i == scene.lampObject) tint *= 1.0f + 1.2f * LAMP_LEVELS[g_lampMode];        // [OUTSIDE LAB #13] light model glows (L)
             modelShader.setMat4("model", model);
             modelShader.setVec3("tint", tint);

@@ -11,8 +11,7 @@
 //   Normal = mat3(transpose(inverse(model))) * aNormal;
 //   TexCoords = aTexCoords;
 //   gl_Position = projection * view * vec4(FragPos, 1.0);
-// OUTSIDE LAB #8 : "uvScale" (1 uniform, 1 multiply) so the floor / wall textures can
-//                  repeat (tile) across a big room instead of being stretched once.
+// OUTSIDE LAB : nothing.
 // =====================================================================================
 layout (location = 0) in vec3 aPos;
 layout (location = 1) in vec3 aNormal;
@@ -26,13 +25,11 @@ uniform mat4 model;
 uniform mat4 view;
 uniform mat4 projection;
 
-uniform vec2 uvScale;   // >>> OUTSIDE LAB #8 (texture tiling) <<<
-
 void main()
 {
     FragPos = vec3(model * vec4(aPos, 1.0));
     Normal = mat3(transpose(inverse(model))) * aNormal;
-    TexCoords = aTexCoords * uvScale;   // Lab 5: TexCoords = aTexCoords;  (* uvScale = OUTSIDE LAB #8)
+    TexCoords = aTexCoords;
 
     gl_Position = projection * view * vec4(FragPos, 1.0);
 }

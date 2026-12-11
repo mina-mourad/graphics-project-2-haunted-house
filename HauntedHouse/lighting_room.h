@@ -1,5 +1,5 @@
 #pragma once
-// lighting_room.h - PART I (setLights) and PART J (drawSlab, drawRoom, cubeVAO, moonlit window frame).
+// lighting_room.h - PART I (setLights) and PART J (drawTiles, drawRoom, cubeVAO, moonlit window frame).
 // Lab 5 (6_multiple_lights lighting uniforms + cube); Lab 4 (scaled cubes).
 // Moved out of main.cpp (commit ec84ced); Part I and Part J were later rewritten for the imported models.
 // Only valid when included from main.cpp.
@@ -86,28 +86,10 @@ void setLights(Shader& shader, float t, glm::vec3 spotPos, glm::vec3 spotDir)
 //               "glBindVertexArray(cubeVAO); ... lightingShader.setMat4("model", model);
 //                glDrawArrays(GL_TRIANGLES, 0, 36);"   -> the ceiling (a flat textured cube)
 //               Lab 4 - Lab4Camera.cpp pillars: model = translate(...); model = scale(model, vec3(1,3,1));
-// OUTSIDE LAB : #8 uvScale (texture repeats instead of one stretched image) on the ceiling;
-//               #14 repeating ONE loaded floor tile / wall segment over the floor and along the walls,
+// OUTSIDE LAB : #14 repeating ONE loaded floor tile / wall segment over the floor and along the walls,
 //               stretched a little (at most about 6 %) so a whole number of pieces fits exactly.
 // =====================================================================================================
 unsigned int cubeVAO = 0;
-
-void drawSlab(Shader& shader, unsigned int texture, glm::vec3 pos, glm::vec3 size, float rotY, glm::vec2 uvRepeat)
-{
-    glm::mat4 model = glm::mat4(1.0f);
-    model = glm::translate(model, pos);
-    model = glm::rotate(model, glm::radians(rotY), WORLD_UP);
-    model = glm::scale(model, size);
-    shader.setMat4("model", model);
-    shader.setVec2("uvScale", uvRepeat);     // [OUTSIDE LAB #8]
-
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, texture);
-    shader.setInt("material.texture_diffuse1", 0);
-    shader.setInt("material.texture_specular1", 0);
-    glBindVertexArray(cubeVAO);
-    glDrawArrays(GL_TRIANGLES, 0, 36);
-}
 
 // >>> OUTSIDE LAB #14 : draw one imported piece n times in a row (start, start + step, ...);
 // "stretch" makes a whole number of pieces fit the room exactly
@@ -133,9 +115,17 @@ void drawRoom(Shader& shader)
     float w = s.halfX * 2.0f, d = s.halfZ * 2.0f, h = s.height;
     shader.setFloat("material.shininess", 16.0f);
     shader.setVec3("tint", glm::vec3(1.0f));
-    // ceiling = a flat textured cube (1 texture tile = 2 m)
-    drawSlab(shader, s.ceilingTex, glm::vec3(0.0f, h + 0.05f, 0.0f), glm::vec3(w, 0.1f, d), 0.0f, glm::vec2(w / 2.0f, d / 2.0f));
-    shader.setVec2("uvScale", glm::vec2(1.0f));                    // [OUTSIDE LAB #8] imported models: no tiling
+    // ceiling = the Lab 5 cube, scaled flat (Lab 4 pillars: translate + scale), one texture over the whole ceiling
+    glm::mat4 model = glm::mat4(1.0f);
+    model = glm::translate(model, glm::vec3(0.0f, h + 0.05f, 0.0f));
+    model = glm::scale(model, glm::vec3(w, 0.1f, d));
+    shader.setMat4("model", model);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, s.ceilingTex);
+    shader.setInt("material.texture_diffuse1", 0);
+    shader.setInt("material.texture_specular1", 0);
+    glBindVertexArray(cubeVAO);
+    glDrawArrays(GL_TRIANGLES, 0, 36);
 
     // floor tiles (top surface at y = 0) and wall segments (their +z face is the inside face). The back and
     // front walls are longer by the wall thickness at both ends, so the corners are closed.
@@ -153,7 +143,7 @@ void drawRoom(Shader& shader)
 
     // moonlit window = the imported window frame, standing on the inside face of its wall (Lab 4 model
     // matrix). The moon picture is added on top of its glass in main() with the Lab 3 shader, unlit.
-    glm::mat4 model = glm::mat4(1.0f);
+    model = glm::mat4(1.0f);
     model = glm::translate(model, s.windowPos + s.windowIn * (s.windowDepth / 2.0f + 0.01f));
     model = glm::rotate(model, glm::radians(s.windowRotY), WORLD_UP);
     shader.setMat4("model", model);

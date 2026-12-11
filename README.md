@@ -37,7 +37,7 @@ Libraries are the same as in the Lab 4 template (GLFW, GLAD, GLM, Assimp, stb_im
 | Ground + boundaries | `lighting_room.h` Part J `drawRoom()`: imported floor tiles and wall segments (one loaded model each, repeated), imported window frame, ceiling = textured cube; `views_input.h` Part H boundary checks | Lab 4 `Model`; Lab 5 cube; Lab 3 Extra boundary check |
 | W/S, A/D, arrows, time-based | `views_input.h` Part H `processInput()` | Lab 4 `Lab4Camera.cpp` |
 | 1st and 3rd person (upper body visible) | `views_input.h` Part F `getPlayerCamera()` | Lab 4 `lookAt` |
-| Top / Front / Side / Perspective buttons | `views_input.h` Part F button quads + hit test (Part G click callback); `main.cpp` render loop ortho cameras | Lab 3 EBO quad, `pointInTriangle`, cursor → NDC; Lab 4 `glm::ortho` |
+| Top / Front / Side / Perspective buttons | `views_input.h` Part F button quads + hit test (Part G click callback); `main.cpp` render loop ortho cameras (position and size per room in `buildScenes()`, set for the default 16:9 window) | Lab 3 EBO quad, `pointInTriangle`, cursor → NDC; Lab 4 `glm::ortho` |
 | 3 light types in shaders, changing | `lighting_room.h` Part I `setLights()` + `model.frag`: moonlight (directional, the main light; it shines in through a window that shows the moon), one steady point light at the room's imported light model (the chandelier in the parlor, the oil lamp in the bedroom), flashlight (spot). L = lamp brightness (bright / dim / very dim / off), F = flashlight; in horror the moonlight dims and the flashlight flickers | Lab 5 `6_multiple_lights` |
 | 4 interactive objects per scene, range + angle, auto camera, several animation types, reset | `camera_interaction.h` Part E `findInteractable()`, `startInteraction()`, `applyAnim()`; camera fly in `main.cpp` render loop. Animations: ROTATE, TRANSLATE, SCALE, COLOUR | Lab 5 spot-light `dot > cos(angle)` test; Lab 2/4 transforms |
 | Player model | `main.cpp` render loop (Part K): imported textured man (`models/player`, same model in both scenes). Drawn on the floor under the camera with its own model matrix (it glides as the player moves), hidden in 1st person | Lab 4 `Model` |
@@ -53,7 +53,7 @@ Horror (H) also moves objects on their own: the chandelier turns, the rocking ch
 ## Lab code vs. outside-lab code
 
 The C++ code now lives in `main.cpp` + 4 section files (moved there unchanged in commit `ec84ced`; Part B and Parts I–J were
-later rewritten for the imported models): `globals_scene.h` (Parts A–B),
+later rewritten for the imported models, and the third-person camera in Part F comes from Ahmed's branch): `globals_scene.h` (Parts A–B),
 `camera_interaction.h` (Parts C–E), `views_input.h` (Parts F–H), `lighting_room.h` (Parts I–J); `main.cpp` keeps
 `main()` and the render loop (Part K) and includes the 4 files at the place where those Parts used to be.
 
@@ -67,12 +67,12 @@ Outside-lab code, counted as non-blank, non-comment code lines:
 | --- | --- | --- | --- |
 | 1 | Scene / SceneObject / Anim structs + `addObject` / `makeInteractive` helpers | `globals_scene.h` (Part B) | 50 |
 | 2 | Keep the player on the floor (y fixed) | `views_input.h` (Part H) | 1 |
-| 3 | Third-person camera position, kept inside the room | `views_input.h` (Part F) | 6 |
-| 4 | Which orthographic camera each view button uses | `views_input.h` (Part F) 3, `main.cpp` render loop 21 | 24 |
+| 3 | Third-person camera: behind and above the player, kept inside the room (floor, ceiling, walls) | `views_input.h` (Part F) | 11 |
+| 4 | Which orthographic camera each view button uses (positions and sizes stored per room) | `views_input.h` (Part F) 3, `main.cpp` render loop 5 | 8 |
 | 5 | Interaction system: timer, camera fly in/out, flashlight follows the focus camera (incl. the shared #5/#7 timer block) | `camera_interaction.h` (Part E) 11, `main.cpp` render loop 19 | 30 |
 | 6 | `applyAnim()`: rotate / translate / scale / colour | `camera_interaction.h` (Part E) 13, `main.cpp` Part K 2 | 15 |
 | 7 | Horror: camera shake, moonlight dims, flashlight flickers | `lighting_room.h` (Part I) 2, `main.cpp` render loop 6 | 8 |
-| 8 | `uvScale` texture tiling (ceiling) | `model.vert` 2, `lighting_room.h` (Part J) 2, `main.cpp` Part K 1 | 5 |
+| 8 | *(removed: ceiling texture tiling)* | – | 0 |
 | 9 | Use the diffuse map as specular when a model has none | `mesh.h` | 2 |
 | 10 | `aiProcess_PreTransformVertices` flag | `model.h` | 3 |
 | 11 | *(removed: the optional sound bonus)* | – | 0 |
@@ -85,8 +85,8 @@ Outside-lab code, counted as non-blank, non-comment code lines:
 
 | Scope | Code lines | Outside lab | % |
 | --- | --- | --- | --- |
-| `main.cpp` + 4 section files (combined) | 756 | 156 | **20.6 %** |
-| Whole project (main.cpp + 4 section files, mesh.h, model.h, shader.h, 4 shaders) | 1255 | 164 | **13.1 %** |
+| `main.cpp` + 4 section files (combined) | 741 | 142 | **19.2 %** |
+| Whole project (main.cpp + 4 section files, mesh.h, model.h, shader.h, 4 shaders) | 1239 | 148 | **11.9 %** |
 
 The split adds only structural lines (4 × `#pragma once`, 4 × `#include`, and a short header comment per
 file); they are not counted.
