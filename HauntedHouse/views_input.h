@@ -21,7 +21,6 @@
 //   Top/Front/Side use the Lab 4 ORTHOGRAPHIC projection sized to the room, so the whole scene is
 //   framed. The ortho camera sits just inside a wall / under the ceiling, so that wall is behind it.
 //   WASD still moves the player in every view (the player model is drawn in those views).
-//   A 5th button (same Lab 3 quad + hit test) mutes / unmutes the sound (BONUS, #11).
 // =====================================================================================================
 void selectView(int view)
 {
@@ -30,7 +29,6 @@ void selectView(int view)
         g_thirdPerson = !g_thirdPerson;      // 4 again = toggle first / third person
     g_viewMode = view;                       // 4 from Top/Front/Side = back to normal navigation
     // <<< OUTSIDE LAB #4
-    soundPlay("whoosh");                     // [OUTSIDE LAB #11] BONUS: camera views
 }
 
 // the normal-navigation camera (first or third person) -> eye + target
@@ -109,7 +107,7 @@ void mouseButtonCallback(GLFWwindow* window, int button, int action, int /*mods*
         glm::vec2 cursorNDC(
             (2.0f * (float)mouseX) / g_screenWidth - 1.0f,
             1.0f - (2.0f * (float)mouseY) / g_screenHeight);
-        for (int i = 0; i < 5; i++)          // 4 view buttons + the MUTE button
+        for (int i = 0; i < 4; i++)
         {
             glm::mat4 t = buttonTransform(i);
             glm::vec2 a = glm::vec2(t * glm::vec4(-0.5f, -0.5f, 0.0f, 1.0f));
@@ -117,10 +115,7 @@ void mouseButtonCallback(GLFWwindow* window, int button, int action, int /*mods*
             glm::vec2 c = glm::vec2(t * glm::vec4( 0.5f,  0.5f, 0.0f, 1.0f));
             glm::vec2 d = glm::vec2(t * glm::vec4(-0.5f,  0.5f, 0.0f, 1.0f));
             if (pointInTriangle(cursorNDC, a, b, c) || pointInTriangle(cursorNDC, c, d, a))
-            {
-                if (i < 4) selectView(i);
-                else soundToggleMute();      // 5th button = MUTE (BONUS, sound.h)
-            }
+                selectView(i);
         }
     }
 
@@ -183,12 +178,10 @@ void keyCallback(GLFWwindow* window, int key, int /*scancode*/, int action, int 
     // horror effect toggle (any scene, any time)
     case GLFW_KEY_H:
         g_horror = !g_horror;
-        if (g_horror) soundPlay("horror");   // [OUTSIDE LAB #11] BONUS: horror toggle
         break;
     // lights change with keys (Lab 4: case GLFW_KEY_F: g_wireframe = !g_wireframe;)
     case GLFW_KEY_F:      g_flashlightOn = !g_flashlightOn; break;
     case GLFW_KEY_L:      g_lampMode = (g_lampMode + 1) % 4; break;   // lamp: bright / dim / very dim / off
-    case GLFW_KEY_M:      soundToggleMute(); break; // BONUS: mute (sound.h)
     // scenes
     case GLFW_KEY_F1:     switchScene(0); break;
     case GLFW_KEY_F2:     switchScene(1); break;
@@ -226,11 +219,10 @@ void processInput(GLFWwindow* window, float deltaTime)
     if (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS)
         speed *= SPRINT_MULTIPLIER;
 
-    bool moving = false;
-    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) { g_cameraPos += g_cameraFront * speed; moving = true; }
-    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) { g_cameraPos -= g_cameraFront * speed; moving = true; }
-    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) { g_cameraPos += g_cameraRight * speed; moving = true; }
-    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) { g_cameraPos -= g_cameraRight * speed; moving = true; }
+    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) g_cameraPos += g_cameraFront * speed;
+    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) g_cameraPos -= g_cameraFront * speed;
+    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) g_cameraPos += g_cameraRight * speed;
+    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) g_cameraPos -= g_cameraRight * speed;
     g_cameraPos.y = EYE_HEIGHT;              // [OUTSIDE LAB #2] walk on the floor
 
     float turn = ARROW_TURN_SPEED * deltaTime;
@@ -247,17 +239,9 @@ void processInput(GLFWwindow* window, float deltaTime)
     // boundaries (Lab 3 extra notes style): left, right, forward, backward walls of the room
     const Scene& s = g_scenes[g_currentScene];
     float limitX = s.halfX - 0.35f, limitZ = s.halfZ - 0.35f;
-    bool hit = false;
-    if (g_cameraPos.x <= -limitX) { g_cameraPos.x = -limitX; hit = true; }
-    if (g_cameraPos.x >= limitX)  { g_cameraPos.x = limitX;  hit = true; }
-    if (g_cameraPos.z <= -limitZ) { g_cameraPos.z = -limitZ; hit = true; }
-    if (g_cameraPos.z >= limitZ)  { g_cameraPos.z = limitZ;  hit = true; }
-
-    // >>> OUTSIDE LAB #11 : BONUS sounds - player movement (footsteps) and hitting boundaries (bump)
-    if (moving && !g_footstepsPlaying) { soundPlay("footsteps", true); g_footstepsPlaying = true; }
-    if (!moving && g_footstepsPlaying) { soundStop("footsteps"); g_footstepsPlaying = false; }
-    if (hit && !g_wasHittingWall) soundPlay("bump");
-    g_wasHittingWall = hit;
-    // <<< OUTSIDE LAB #11
+    if (g_cameraPos.x <= -limitX) g_cameraPos.x = -limitX;
+    if (g_cameraPos.x >= limitX)  g_cameraPos.x = limitX;
+    if (g_cameraPos.z <= -limitZ) g_cameraPos.z = -limitZ;
+    if (g_cameraPos.z >= limitZ)  g_cameraPos.z = limitZ;
 }
 

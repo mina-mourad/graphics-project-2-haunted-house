@@ -39,7 +39,7 @@
 //   #8  uvScale in model.vert (texture tiling on floor/walls)                            (shader)
 //   #9  mesh.h: use diffuse map as specular map when a model has none                   (2 lines)
 //   #10 model.h: aiProcess_PreTransformVertices flag                                     (1 flag)
-//   #11 BONUS sound effects (sound.h + the soundPlay calls + the MUTE button)
+//   #11 (removed - the optional sound bonus is not in the project)
 //   #12 scene switching (F1 / F2) = load the chosen scene's start position
 //   #13 the lamp model glows brighter / darker with its light level (L key)                (1 line)
 // =====================================================================================================
@@ -48,7 +48,6 @@
 //   E  interact (only when close enough AND looking at the object)
 //   1 TOP  2 FRONT  3 SIDE  4 PERSPECTIVE (press again = toggle 1st / 3rd person)  (or click buttons)
 //   H  horror effect on/off      F flashlight on/off      L lamp brightness (bright/dim/very dim/off)
-//   M  mute / unmute (or click the 5th button)
 //   F1 Haunted Parlor   F2 Master Bedroom   R reset player   Esc quit
 // =====================================================================================================
 
@@ -66,7 +65,6 @@
 
 #include "shader.h"   // Lab 4 template (reads model.vert / model.frag from files)
 #include "model.h"    // Lab 4 template (Assimp -> Mesh list, TextureFromFile)
-#include "sound.h"    // BONUS, OUTSIDE LAB #11
 
 #include "globals_scene.h"
 #include "camera_interaction.h"
@@ -211,8 +209,6 @@ int main()
         TextureFromFile("btn_side.png", "ui"),
         TextureFromFile("btn_persp.png", "ui")
     };
-    unsigned int soundTex = TextureFromFile("btn_sound.png", "ui");    // 5th button: sound on
-    unsigned int mutedTex = TextureFromFile("btn_muted.png", "ui");    //             muted
     unsigned int hintTex = TextureFromFile("hint_interact.png", "ui");
     unsigned int moonTex = TextureFromFile("moon_window.png", "textures");          // night sky + moon
     g_windowFrameTex = TextureFromFile("dark_paneled_wood.jpg", "textures");
@@ -225,18 +221,12 @@ int main()
     Model playerModel("models/CesiumMan/CesiumMan.obj");
     resetCamera();
 
-    // >>> OUTSIDE LAB #11 : BONUS - load the 7 sound effects, start the background music
-    const char* SOUNDS[7] = { "ambience", "footsteps", "bump", "creak", "whoosh", "horror", "door" };
-    for (int i = 0; i < 7; i++) soundLoad(std::string("sounds/") + SOUNDS[i] + ".wav", SOUNDS[i]);
-    soundPlay("ambience", true);
-    // <<< OUTSIDE LAB #11
-
     // Lab 4: print the controls once
     std::cout <<
         "Controls:\n"
         "  W/S forward/back   A/D left/right   Arrow keys turn   Left Shift = run\n"
         "  Hold RIGHT mouse button + move mouse to look around   Scroll = zoom\n"
-        "  E interact   H horror effect   F flashlight   L lamp brightness   M mute\n"
+        "  E interact   H horror effect   F flashlight   L lamp brightness\n"
         "  1 Top  2 Front  3 Side  4 Perspective (again = 1st/3rd person)   or click the buttons\n"
         "  F1 Haunted Parlor   F2 Master Bedroom   R reset   Esc quit\n\n";
 
@@ -408,12 +398,11 @@ int main()
 
         // ---------------- 2D buttons + interaction hint : Lab 3 ----------------
         glClear(GL_DEPTH_BUFFER_BIT);               // draw the 2D buttons on top of the 3D scene
-        for (int i = 0; i < 5; i++)                 // 4 view buttons + MUTE
+        for (int i = 0; i < 4; i++)
         {
             uiShader.setMat4("u_Transform", buttonTransform(i));
             uiShader.setFloat("u_Highlight", (i == g_viewMode) ? 0.35f : 0.0f);   // active button = yellow
-            if (i < 4) glBindTexture(GL_TEXTURE_2D, buttonTex[i]);
-            else glBindTexture(GL_TEXTURE_2D, g_soundMuted ? mutedTex : soundTex);
+            glBindTexture(GL_TEXTURE_2D, buttonTex[i]);
             glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
         }
         if (g_hoverObject >= 0)                     // "Press E" only when in range AND looking at it
@@ -435,9 +424,9 @@ int main()
             else if (g_hoverObject >= 0) status = " | Press E: " + scene.objects[g_hoverObject].label;
             char title[512];
             std::snprintf(title, sizeof(title),
-                "Haunted House | %s (F1/F2) | View: %s | Horror(H): %s | Flashlight(F): %s | Lamp(L): %s | Sound(M): %s%s",
+                "Haunted House | %s (F1/F2) | View: %s | Horror(H): %s | Flashlight(F): %s | Lamp(L): %s%s",
                 scene.name.c_str(), viewName.c_str(), g_horror ? "ON" : "OFF",
-                g_flashlightOn ? "ON" : "OFF", LAMP_NAMES[g_lampMode], g_soundMuted ? "MUTED" : "ON", status.c_str());
+                g_flashlightOn ? "ON" : "OFF", LAMP_NAMES[g_lampMode], status.c_str());
             glfwSetWindowTitle(window, title);
             lastTitleUpdate = currentFrame;
         }

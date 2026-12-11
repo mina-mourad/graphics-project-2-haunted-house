@@ -60,7 +60,6 @@ void switchScene(int index)
     g_currentScene = index;
     g_activeObject = -1;     // cancel any running interaction
     resetCamera();
-    soundPlay("door");       // [OUTSIDE LAB #11] BONUS: switching between scenes
 }
 // <<< OUTSIDE LAB #12
 
@@ -130,7 +129,6 @@ void startInteraction()          // E key
     if (i < 0) return;                        // outside range / angle -> NO action
     g_activeObject = i;                       // [OUTSIDE LAB #5]
     g_interactTime = 0.0f;                    // [OUTSIDE LAB #5]
-    soundPlay("creak");                       // [OUTSIDE LAB #11] BONUS: object interaction
 }
 
 // >>> OUTSIDE LAB #5 : 0 -> 1 -> 0 while the object animates, so it always ends in its initial state

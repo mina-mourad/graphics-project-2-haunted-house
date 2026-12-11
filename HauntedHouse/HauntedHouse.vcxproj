@@ -167,7 +167,6 @@
     <ClInclude Include="mesh.h" />
     <ClInclude Include="model.h" />
     <ClInclude Include="shader.h" />
-    <ClInclude Include="sound.h" />
     <ClInclude Include="stb_image.h" />
     <ClInclude Include="globals_scene.h" />
     <ClInclude Include="camera_interaction.h" />

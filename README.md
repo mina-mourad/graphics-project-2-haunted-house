@@ -7,12 +7,12 @@ Two scenes: **The Haunted Parlor** and **The Abandoned Master Bedroom**.
 
 1. Open `HauntedHouse/HauntedHouse.sln` in Visual Studio 2022.
 2. Select **Debug | x64** (Release | x64 also works) and build.
-3. Run from Visual Studio (working directory = `HauntedHouse/`, so `models/`, `textures/`, `ui/`,
-   `sounds/` and the shader files are found). The post-build step copies `assimp-vc143-mt.dll`
+3. Run from Visual Studio (working directory = `HauntedHouse/`, so `models/`, `textures/`, `ui/`
+   and the shader files are found). The post-build step copies `assimp-vc143-mt.dll`
    next to the exe.
 
-Libraries are the same as in the Lab 4 template (GLFW, GLAD, GLM, Assimp, stb_image), plus the
-Windows built-in `winmm` for the bonus sounds.
+Libraries are the same as in the Lab 4 template (GLFW, GLAD, GLM, Assimp, stb_image). There is no sound
+(the optional sound bonus was removed).
 
 ## Controls
 
@@ -25,7 +25,6 @@ Windows built-in `winmm` for the bonus sounds.
 | H | Horror effect on/off |
 | F | Flashlight (spot light) on/off |
 | L | Lamp brightness: bright, dim, very dim, off (the lamp model glows to match) |
-| M or click the 5th button | Mute / unmute all sound |
 | F1 / F2 | Haunted Parlor / Master Bedroom (any time, any order) |
 | R | Reset the player |
 | Esc | Quit |
@@ -44,7 +43,6 @@ Windows built-in `winmm` for the bonus sounds.
 | Player model | `main.cpp` render loop (Part K): imported textured human (CesiumMan). Drawn under the camera with its own model matrix, hidden in 1st person | Lab 4 `Model` |
 | Scene switching | `camera_interaction.h` Part D `switchScene()` | Lab 4 `keyCallback` |
 | Horror toggle: shake, lights, objects move by themselves | `g_horror` / `g_horrorAmount` (`globals_scene.h` Part A), shake in the `main.cpp` render loop, `setLights()` (`lighting_room.h`), `horror` anims in `buildScenes()` (`globals_scene.h`) | Lab 2 `sin(t)` |
-| Bonus: 5 sound effects | `sound.h`. Seven sounds: music, footsteps, wall bump, interaction, view change, horror, scene switch. A 5th on-screen button (or M) mutes them | none (outside lab); the mute button reuses the Lab 3 button code |
 
 Interactive objects:
 - **Parlor:** marble bust (translate), ornate mirror (colour), grandfather clock (scale), rocking chair (rotate).
@@ -74,21 +72,20 @@ Outside-lab code, counted as non-blank, non-comment code lines:
 | 8 | `uvScale` texture tiling | `model.vert` 2, `lighting_room.h` (Part J) 1, `main.cpp` Part K 1 | 4 |
 | 9 | Use the diffuse map as specular when a model has none | `mesh.h` | 2 |
 | 10 | `aiProcess_PreTransformVertices` flag | `model.h` | 3 |
-| 11 | BONUS sounds (incl. mute) | `sound.h` 33, `views_input.h` 6, `main.cpp` 4, `globals_scene.h` 2, `camera_interaction.h` 1 | 46 |
-| 12 | Scene switching | `camera_interaction.h` (Part D) | 8 |
+| 11 | *(removed: the optional sound bonus)* | – | 0 |
+| 12 | Scene switching | `camera_interaction.h` (Part D) | 7 |
 | 13 | Lamp model glows with its light level | `main.cpp` Part K | 1 |
 
 | Scope | Code lines | Outside lab | % |
 | --- | --- | --- | --- |
-| `main.cpp` + 4 section files (combined) | 781 | 153 | **19.6 %** |
-| `main.cpp` + 4 section files, without the bonus sounds (#11) | 768 | 140 | **18.2 %** |
-| Whole project (main.cpp + 4 section files, sound.h, mesh.h, model.h, shader.h, 4 shaders) | 1312 | 193 | **14.7 %** |
+| `main.cpp` + 4 section files (combined) | 758 | 139 | **18.3 %** |
+| Whole project (main.cpp + 4 section files, mesh.h, model.h, shader.h, 4 shaders) | 1256 | 146 | **11.6 %** |
 
 The split adds only structural lines (4 × `#pragma once`, 4 × `#include`, and a short header comment per
-file); they are not counted, so the totals are the same as before the split.
+file); they are not counted.
 
 ## Assets
 
 - **Furniture models and floor/wall textures:** [Poly Haven](https://polyhaven.com), CC0 (public domain), 1k textures.
 - **Player model:** CesiumMan, © 2017 Cesium, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), from the [Khronos glTF Sample Assets](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CesiumMan). One frame of its own walk animation was baked into a static OBJ, because the lab `Model` class has no skeletal animation (see `models/CesiumMan/LICENSE.txt`).
-- **Moon-window picture, UI button images and sounds:** generated for this project (no third-party content).
+- **Moon-window picture and UI button images:** generated for this project (no third-party content).

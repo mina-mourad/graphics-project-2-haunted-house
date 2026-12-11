@@ -68,9 +68,6 @@ const glm::vec3 LAMP_COLOR = glm::vec3(1.0f, 0.62f, 0.28f);   // warm flame colo
 const float WINDOW_W = 1.4f, WINDOW_H = 1.7f; // moonlit window size (m)
 unsigned int g_windowFrameTex = 0;           // wood texture of the window frame
 
-// ---- sounds (BONUS) ----
-bool g_footstepsPlaying = false;             // [OUTSIDE LAB #11]
-bool g_wasHittingWall = false;               // [OUTSIDE LAB #11]
 
 // =====================================================================================================
 // PART B - SCENE DATA (two rooms, each built from imported models)
