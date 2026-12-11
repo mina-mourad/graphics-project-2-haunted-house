@@ -30,7 +30,7 @@
 //  OUTSIDE-LAB PARTS (short list - line count & percentage are in README.md)
 //   #1  Scene / SceneObject / Anim structs + addObject()/makeInteractive() helpers (data tables)
 //   #2  keep the player standing on the floor (y fixed)                                  (1 line)
-//   #3  third-person camera position (behind + over the shoulder) kept inside the room
+//   #3  third-person camera position (behind + above the player) kept inside the room
 //   #4  view buttons: which orthographic camera to use for Top / Front / Side
 //   #5  interaction system: range + viewing-angle test, camera fly-in/out, timer,
 //       flashlight follows the focus camera while interacting

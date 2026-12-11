@@ -1,7 +1,8 @@
 #pragma once
 // views_input.h - PART F (view buttons + hit test), PART G (GLFW callbacks), PART H (processInput + boundaries).
 // Lab 3 (buttons, cursor -> NDC, pointInTriangle, boundary check); Lab 4 (ortho, keyCallback, mouse look).
-// Moved verbatim out of main.cpp - only valid when included from main.cpp.
+// Moved out of main.cpp (commit ec84ced); the third-person camera and the boundary lines were later
+// simplified (from Ahmed's branch). Only valid when included from main.cpp.
 // =====================================================================================================
 // PART F - VIEW BUTTONS (Top / Front / Side / Perspective)
 // REQUIREMENT : Camera: "First-Person Perspective (the camera is the player's eyes) and Third-Person
@@ -40,13 +41,18 @@ void getPlayerCamera(glm::vec3& eye, glm::vec3& target)
         target = g_cameraPos + g_cameraFront;
         return;
     }
-    // >>> OUTSIDE LAB #3 : behind the player, a bit above and to the right (over the shoulder)
-    const Scene& s = g_scenes[g_currentScene];
-    glm::vec3 flatFront = glm::normalize(glm::vec3(g_cameraFront.x, 0.0f, g_cameraFront.z));
-    eye = g_cameraPos - flatFront * 2.2f + g_cameraRight * 0.45f + glm::vec3(0.0f, 0.35f, 0.0f);
-    eye.x = glm::clamp(eye.x, -s.halfX + 0.2f, s.halfX - 0.2f);   // stay inside the room
-    eye.z = glm::clamp(eye.z, -s.halfZ + 0.2f, s.halfZ - 0.2f);
-    target = g_cameraPos + g_cameraFront * 3.0f;
+    // >>> OUTSIDE LAB #3 : 2 m behind the player and 0.4 m above, looking where the player looks
+    eye = g_cameraPos - g_cameraFront * 2.0f + glm::vec3(0.0f, 0.4f, 0.0f);
+    float maxX = g_scenes[g_currentScene].halfX - 0.2f;      // stay inside the room (Lab 3 boundary-check style)
+    float maxZ = g_scenes[g_currentScene].halfZ - 0.2f;
+    float maxY = g_scenes[g_currentScene].height - 0.2f;
+    if (eye.x < -maxX) eye.x = -maxX;
+    if (eye.x >  maxX) eye.x =  maxX;
+    if (eye.z < -maxZ) eye.z = -maxZ;
+    if (eye.z >  maxZ) eye.z =  maxZ;
+    if (eye.y < 0.3f) eye.y = 0.3f;                          // looking up: stay above the floor
+    if (eye.y > maxY) eye.y = maxY;                          // looking down: stay under the ceiling
+    target = g_cameraPos + g_cameraFront;                    // look forward like in 1st person
     // <<< OUTSIDE LAB #3
 }
 
@@ -237,8 +243,8 @@ void processInput(GLFWwindow* window, float deltaTime)
     }
 
     // boundaries (Lab 3 extra notes style): left, right, forward, backward walls of the room
-    const Scene& s = g_scenes[g_currentScene];
-    float limitX = s.halfX - 0.35f, limitZ = s.halfZ - 0.35f;
+    float limitX = g_scenes[g_currentScene].halfX - 0.35f;
+    float limitZ = g_scenes[g_currentScene].halfZ - 0.35f;
     if (g_cameraPos.x <= -limitX) g_cameraPos.x = -limitX;
     if (g_cameraPos.x >= limitX)  g_cameraPos.x = limitX;
     if (g_cameraPos.z <= -limitZ) g_cameraPos.z = -limitZ;
