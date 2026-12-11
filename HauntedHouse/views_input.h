@@ -27,7 +27,9 @@ void selectView(int view)
 {
     // >>> OUTSIDE LAB #4
     if (view == VIEW_PERSPECTIVE && g_viewMode == VIEW_PERSPECTIVE)
+    {
         g_thirdPerson = !g_thirdPerson;      // 4 again = toggle first / third person
+    }
     g_viewMode = view;                       // 4 from Top/Front/Side = back to normal navigation
     // <<< OUTSIDE LAB #4
 }
@@ -121,7 +123,9 @@ void mouseButtonCallback(GLFWwindow* window, int button, int action, int /*mods*
             glm::vec2 c = glm::vec2(t * glm::vec4( 0.5f,  0.5f, 0.0f, 1.0f));
             glm::vec2 d = glm::vec2(t * glm::vec4(-0.5f,  0.5f, 0.0f, 1.0f));
             if (pointInTriangle(cursorNDC, a, b, c) || pointInTriangle(cursorNDC, c, d, a))
+            {
                 selectView(i);
+            }
         }
     }
 
@@ -175,12 +179,22 @@ void keyCallback(GLFWwindow* window, int key, int /*scancode*/, int action, int 
     case GLFW_KEY_ESCAPE: glfwSetWindowShouldClose(window, true); break;
     case GLFW_KEY_R:      resetCamera(); break;
     // view buttons
-    case GLFW_KEY_1:      selectView(VIEW_TOP); break;
-    case GLFW_KEY_2:      selectView(VIEW_FRONT); break;
-    case GLFW_KEY_3:      selectView(VIEW_SIDE); break;
-    case GLFW_KEY_4:      selectView(VIEW_PERSPECTIVE); break;
+    case GLFW_KEY_1:
+        selectView(VIEW_TOP);
+        break;
+    case GLFW_KEY_2:
+        selectView(VIEW_FRONT);
+        break;
+    case GLFW_KEY_3:
+        selectView(VIEW_SIDE);
+        break;
+    case GLFW_KEY_4:
+        selectView(VIEW_PERSPECTIVE);
+        break;
     // interaction
-    case GLFW_KEY_E:      startInteraction(); break;
+    case GLFW_KEY_E:
+        startInteraction();
+        break;
     // horror effect toggle (any scene, any time)
     case GLFW_KEY_H:
         g_horror = !g_horror;

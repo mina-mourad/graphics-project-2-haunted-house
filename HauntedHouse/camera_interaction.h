@@ -108,15 +108,24 @@ int findInteractable()
     for (int i = 0; i < (int)s.objects.size(); i++)
     {
         const SceneObject& o = s.objects[i];
-        if (o.interact.type == ANIM_NONE) continue;
+        if (o.interact.type == ANIM_NONE)
+        {
+            continue;
+        }
         glm::vec3 toObject = o.camTarget - g_cameraPos;
         toObject.y = 0.0f;
         float distance = glm::length(toObject);
         float theta = glm::dot(flatFront, glm::normalize(toObject));            // Lab 5 spotlight
-        if (distance < o.range && theta > glm::cos(glm::radians(o.maxAngle)) && distance < bestDist)
+        if (distance < o.range)
         {
-            best = i;
-            bestDist = distance;
+            if (theta > glm::cos(glm::radians(o.maxAngle)))
+            {
+                if (distance < bestDist)
+                {
+                    best = i;
+                    bestDist = distance;
+                }
+            }
         }
     }
     return best;
@@ -124,9 +133,15 @@ int findInteractable()
 
 void startInteraction()          // E key
 {
-    if (g_activeObject >= 0) return;          // already interacting
+    if (g_activeObject >= 0)
+    {
+        return;          // already interacting
+    }
     int i = findInteractable();
-    if (i < 0) return;                        // outside range / angle -> NO action
+    if (i < 0)
+    {
+        return;                        // outside range / angle -> NO action
+    }
     g_activeObject = i;                       // [OUTSIDE LAB #5]
     g_interactTime = 0.0f;                    // [OUTSIDE LAB #5]
 }
@@ -135,7 +150,10 @@ void startInteraction()          // E key
 float interactionEnvelope()
 {
     float a = g_interactTime - FLY_TIME;
-    if (a <= 0.0f || a >= ANIM_TIME) return 0.0f;
+    if (a <= 0.0f || a >= ANIM_TIME)
+    {
+        return 0.0f;
+    }
     return std::sin(3.14159f * a / ANIM_TIME);
 }
 // <<< OUTSIDE LAB #5
@@ -145,13 +163,21 @@ glm::mat4 applyAnim(glm::mat4 model, const Anim& a, float t, float amount, glm::
 {
     float wave = std::sin(t * a.speed);                                        // Lab 2: sin(t)
     if (a.type == ANIM_ROTATE)
+    {
         model = glm::rotate(model, glm::radians(a.amount * wave * amount), a.axis);           // Lab 4
+    }
     if (a.type == ANIM_TRANSLATE)
+    {
         model = glm::translate(model, a.axis * (a.amount * amount * (0.5f + 0.5f * wave)));   // Lab 4
+    }
     if (a.type == ANIM_SCALE)
+    {
         model = glm::scale(model, glm::vec3(1.0f + a.amount * amount * (0.75f + 0.25f * wave))); // Lab 2 pulse
+    }
     if (a.type == ANIM_COLOR)
+    {
         tint = glm::mix(glm::vec3(1.0f), a.axis, amount * (0.75f + 0.25f * wave));          // Lab 3 mix
+    }
     return model;
 }
 // <<< OUTSIDE LAB #6

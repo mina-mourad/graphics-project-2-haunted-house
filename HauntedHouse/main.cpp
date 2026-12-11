@@ -249,7 +249,8 @@ int main()
         if (g_activeObject >= 0)
         {
             g_interactTime += deltaTime;
-            if (g_interactTime >= 2.0f * FLY_TIME + ANIM_TIME) {
+            if (g_interactTime >= 2.0f * FLY_TIME + ANIM_TIME)
+            {
                 g_activeObject = -1;               // done -> object is back in its initial state
                 g_viewMode = VIEW_PERSPECTIVE;     // -> camera back to normal navigation
             }
@@ -266,7 +267,9 @@ int main()
         // ---------------- camera: view + projection (Part F) ----------------
         float aspect = 1.0f;
         if (g_screenHeight > 0)                    // a minimised window has height 0
+        {
             aspect = static_cast<float>(g_screenWidth) / static_cast<float>(g_screenHeight);
+        }
         glm::vec3 eye, target, up = WORLD_UP;
         getPlayerCamera(eye, target);
         glm::mat4 projection = glm::perspective(glm::radians(g_fov), aspect, NEAR_PLANE, FAR_PLANE);
@@ -276,10 +279,12 @@ int main()
             // >>> OUTSIDE LAB #5 : fly to the object's camera, stay, fly back (glm::mix = lerp)
             const SceneObject& o = scene.objects[g_activeObject];
             float k = 1.0f;
-            if (g_interactTime < FLY_TIME){
+            if (g_interactTime < FLY_TIME)
+            {
                 k = g_interactTime / FLY_TIME;
             } 
-            else if (g_interactTime > FLY_TIME + ANIM_TIME){
+            else if (g_interactTime > FLY_TIME + ANIM_TIME)
+            {
                 k = 1.0f - (g_interactTime - FLY_TIME - ANIM_TIME) / FLY_TIME;
             } 
             eye = glm::mix(eye, o.camPos, k);
@@ -291,13 +296,16 @@ int main()
             // >>> OUTSIDE LAB #4 : orthographic Top / Front / Side cameras; their position and size per room
             // are set in buildScenes() so the whole room fits below the 4 buttons
             eye = scene.orthoEye[g_viewMode];
-            if (g_viewMode == VIEW_TOP) { 
+            if (g_viewMode == VIEW_TOP)
+            {
                 target = eye + glm::vec3(0.0f, -1.0f, 0.0f); up = glm::vec3(0.0f, 0.0f, -1.0f); 
             }
-            else if (g_viewMode == VIEW_FRONT) {
+            else if (g_viewMode == VIEW_FRONT)
+            {
                 target = eye + glm::vec3(0.0f, 0.0f, -1.0f);
             }
-            else if (g_viewMode == VIEW_SIDE) {
+            else if (g_viewMode == VIEW_SIDE)
+            {
                 target = eye - scene.windowIn;     // Side: from the wall opposite the window, looking at it
             }
             // <<< OUTSIDE LAB #4
@@ -359,7 +367,8 @@ int main()
             model = glm::translate(model, o.pos);
             model = glm::rotate(model, glm::radians(o.rotY), WORLD_UP);
             model = applyAnim(model, o.horror, t, g_horrorAmount, tint);                     // [OUTSIDE LAB #6]
-            if (i == g_activeObject){
+            if (i == g_activeObject)
+            {
                 model = applyAnim(model, o.interact, t, env, tint);     // [OUTSIDE LAB #6]
             }
             model = glm::scale(model, glm::vec3(1.0f));                // the models are already in metres
@@ -414,7 +423,8 @@ int main()
         {
             uiShader.setMat4("u_Transform", buttonTransform(i));
             float highlight = 0.0f;
-            if (i == g_viewMode){
+            if (i == g_viewMode)
+            {
                 highlight = 0.35f;
             }                                // active button = yellow
             uiShader.setFloat("u_Highlight", highlight);
