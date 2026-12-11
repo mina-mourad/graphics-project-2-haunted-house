@@ -35,9 +35,12 @@ public:
     std::vector<Texture> textures;
     unsigned int VAO;
 
-    Mesh(std::vector<Vertex> vertices, std::vector<unsigned int> indices, std::vector<Texture> textures)
-        : vertices(std::move(vertices)), indices(std::move(indices)), textures(std::move(textures))
+    Mesh(std::vector<Vertex> v,std::vector<unsigned int> i,std::vector<Texture> t)
     {
+        vertices = v;
+        indices = i;
+        textures = t;
+
         setupMesh();
     }
 
