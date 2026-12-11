@@ -15,9 +15,10 @@
 //               -> reused as "tint" to recolour an object (colour-change interaction).
 // In the project:
 //   dirLight       = pale blue MOONLIGHT coming in through the window (main light)
-//   pointLights[1] = the imported LAMP of the room (L key = brightness, flickers by itself)
+//   pointLights[0] = the flame of the room's light model (L key = brightness)
 //   spotLight      = the player's FLASHLIGHT
-// OUTSIDE LAB : nothing in this file except the struct field names (Lab 4 naming).
+// OUTSIDE LAB : #17 the discard line at the start of main(); otherwise only the struct field
+//               names (Lab 4 naming).
 // =====================================================================================
 out vec4 FragColor;
 
@@ -62,7 +63,7 @@ struct SpotLight {
     vec3 specular;
 };
 
-#define NR_POINT_LIGHTS 2      // Lab 5: 4 -> the flames of the room's light models (2nd one off in the bedroom)
+#define NR_POINT_LIGHTS 1      // Lab 5: 4 -> one light model per room
 
 in vec3 FragPos;
 in vec3 Normal;

@@ -36,15 +36,15 @@
 //       flashlight follows the focus camera while interacting
 //   #6  applyAnim(): one function for rotate / translate / scale / colour animations
 //   #7  horror effect: fade in/out amount, camera-shake offsets, scary light values
-//   #8  uvScale in model.vert (texture tiling on floor/walls)                            (shader)
+//   #8  uvScale in model.vert (texture tiling on the ceiling)                            (shader)
 //   #9  mesh.h: use diffuse map as specular map when a model has none                   (2 lines)
 //   #10 model.h: aiProcess_PreTransformVertices flag                                     (1 flag)
 //   #11 (removed - the optional sound bonus is not in the project)
 //   #12 scene switching (F1 / F2) = load the chosen scene's start position
-//   #13 the light models glow brighter / darker with their light level (L key)            (1 line)
+//   #13 the light model glows brighter / darker with the lamp level (L key)              (1 line)
 //   #14 repeat one imported floor tile / wall segment over the floor and along the walls
 //   #15 additive blending: the moon picture is added to the imported window's glass       (3 lines)
-//   #16 the player model bobs while it walks                                             (4 lines)
+//   #16 (removed - the player model glides, no walk bob)
 //   #17 model.frag: fully see-through texture parts are not drawn (discard)              (shader)
 // =====================================================================================================
 //  CONTROLS
@@ -61,7 +61,6 @@
 #include <vector>
 #include <string>
 #include <cmath>
-#include <cstdio>
 
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -233,7 +232,6 @@ int main()
         "  F1 Haunted Parlor   F2 Master Bedroom   R reset   Esc quit\n\n";
 
     float lastFrame = static_cast<float>(glfwGetTime());
-    float walkPhase = 0.0f;                  // [OUTSIDE LAB #16] grows with the distance walked
 
     // =================================== RENDER LOOP ===================================
     while (!glfwWindowShouldClose(window))
@@ -244,9 +242,7 @@ int main()
         lastFrame = currentFrame;
         float t = currentFrame;
 
-        glm::vec3 lastPos = g_cameraPos;     // [OUTSIDE LAB #16]
         processInput(window, deltaTime);
-        walkPhase += 4.5f * glm::length(glm::vec2(g_cameraPos.x - lastPos.x, g_cameraPos.z - lastPos.z));   // [OUTSIDE LAB #16] ~1.4 steps per metre
         Scene& scene = g_scenes[g_currentScene];
 
         // >>> OUTSIDE LAB #5 / #7 : advance the interaction timer and the horror fade (0..1)
@@ -258,13 +254,15 @@ int main()
                 g_viewMode = VIEW_PERSPECTIVE;     // -> camera back to normal navigation
             }
         }
-        g_horrorAmount = glm::clamp(g_horrorAmount + (g_horror ? deltaTime : -deltaTime) * 0.7f, 0.0f, 1.0f);
+        if (g_horror) g_horrorAmount += deltaTime * 0.7f;   // fade in over ~1.4 s
+        else          g_horrorAmount -= deltaTime * 0.7f;   // fade out
+        g_horrorAmount = glm::clamp(g_horrorAmount, 0.0f, 1.0f);
         // <<< OUTSIDE LAB #5 / #7
 
         // ---------------- camera: view + projection (Part F) ----------------
-        float aspect = (g_screenHeight > 0)
-            ? static_cast<float>(g_screenWidth) / static_cast<float>(g_screenHeight)
-            : 1.0f;
+        float aspect = 1.0f;
+        if (g_screenHeight > 0)                    // a minimised window has height 0
+            aspect = static_cast<float>(g_screenWidth) / static_cast<float>(g_screenHeight);
         glm::vec3 eye, target, up = WORLD_UP;
         getPlayerCamera(eye, target);
         glm::mat4 projection = glm::perspective(glm::radians(g_fov), aspect, NEAR_PLANE, FAR_PLANE);
@@ -297,9 +295,9 @@ int main()
                 halfH = glm::max(scene.height / 2.0f, scene.halfX / aspect) + 0.2f;
             }
             else {
-                glm::vec3 inward = windowInward(scene);   // stand on the wall OPPOSITE the window (no sill in front)
-                eye = glm::vec3(inward.x * (scene.halfX - 0.06f), scene.height / 2.0f, 0.0f);
-                target = eye - inward;
+                // stand on the wall OPPOSITE the window (no sill in front), looking towards the window
+                eye = glm::vec3(scene.windowIn.x * (scene.halfX - 0.06f), scene.height / 2.0f, 0.0f);
+                target = eye - scene.windowIn;
                 halfH = glm::max(scene.height / 2.0f, scene.halfZ / aspect) + 0.2f;
             }
             // keep the room BELOW the 4 buttons: its top edge goes to the buttons' lower edge (buttonTransform)
@@ -318,7 +316,8 @@ int main()
         shake *= g_horrorAmount * (0.6f + 0.4f * std::sin(t * 2.7f));
         eye += shake;
         bool orthoView = (g_viewMode != VIEW_PERSPECTIVE && g_activeObject < 0);
-        target += shake * (orthoView ? 1.0f : 0.3f);   // ortho: no tilt, or the ceiling/wall behind it shows
+        if (orthoView) target += shake;            // ortho: no tilt, or the ceiling/wall behind it shows
+        else           target += shake * 0.3f;
         // <<< OUTSIDE LAB #7
 
         glm::mat4 view = glm::lookAt(eye, target, up);              // Lab 4
@@ -333,10 +332,11 @@ int main()
         modelShader.setVec3("viewPos", eye);
         modelShader.setMat4("projection", projection);
         modelShader.setMat4("view", view);
-        // [OUTSIDE LAB #5] during an interaction the flashlight follows the focus camera so the object is lit
-        bool flying = (g_activeObject >= 0);
-        setLights(modelShader, t, flying ? eye : g_cameraPos,
-                  flying ? glm::normalize(target - eye) : g_cameraFront);
+        glm::vec3 spotPos = g_cameraPos;           // Lab 5: camera.Position
+        glm::vec3 spotDir = g_cameraFront;         // Lab 5: camera.Front
+        // during an interaction the flashlight follows the focus camera, so the object is lit
+        if (g_activeObject >= 0) { spotPos = eye; spotDir = glm::normalize(target - eye); }   // [OUTSIDE LAB #5]
+        setLights(modelShader, t, spotPos, spotDir);
 
         drawRoom(modelShader);
 
@@ -344,7 +344,7 @@ int main()
         // PART K - DRAW EVERY IMPORTED MODEL WITH ITS OWN MODEL MATRIX
         // REQUIREMENT : "Place each model using its own model matrix (translation, rotation, and scale)."
         //               Horror: "Object animations (for example: objects animate slowly on their own
-        //               without interaction)"  -> o.horror (the chandelier swings, the rocking chair
+        //               without interaction)"  -> o.horror (the chandelier turns, the rocking chair
         //               rocks, the armchair slides, the bed levitates, the wardrobe trembles)
         // LAB CODE    : Lab 4 Template main.cpp (exact):
         //                 glm::mat4 model = glm::mat4(1.0f);
@@ -367,8 +367,7 @@ int main()
             model = applyAnim(model, o.horror, t, g_horrorAmount, tint);                     // [OUTSIDE LAB #6]
             if (i == g_activeObject) model = applyAnim(model, o.interact, t, env, tint);     // [OUTSIDE LAB #6]
             model = glm::scale(model, glm::vec3(o.scale));
-            if (i == scene.lampObject[0] || i == scene.lampObject[1])
-                tint *= 1.0f + 1.2f * LAMP_LEVELS[g_lampMode];                               // [OUTSIDE LAB #13] light models glow (L)
+            if (i == scene.lampObject) tint *= 1.0f + 1.2f * LAMP_LEVELS[g_lampMode];        // [OUTSIDE LAB #13] light model glows (L)
             modelShader.setMat4("model", model);
             modelShader.setVec3("tint", tint);
             o.model->Draw(modelShader);
@@ -378,9 +377,9 @@ int main()
         bool firstPersonView = (g_viewMode == VIEW_PERSPECTIVE || g_activeObject >= 0) && !g_thirdPerson;
         if (!firstPersonView)
         {
-            // the player model is a static figure, so it bobs up on every step while it walks
+            // the player model stands on the floor (y = 0) under the camera
             glm::mat4 model = glm::mat4(1.0f);
-            model = glm::translate(model, glm::vec3(g_cameraPos.x, 0.05f * std::abs(std::sin(walkPhase)), g_cameraPos.z));   // [OUTSIDE LAB #16] bob
+            model = glm::translate(model, glm::vec3(g_cameraPos.x, 0.0f, g_cameraPos.z));
             model = glm::rotate(model, glm::radians(90.0f - g_yaw), WORLD_UP);   // face where we look
             model = glm::scale(model, glm::vec3(1.0f));                           // already 1.75 m tall
             modelShader.setMat4("model", model);
@@ -399,7 +398,7 @@ int main()
         {
             glm::mat4 model = glm::mat4(1.0f);
             model = glm::translate(model, scene.windowPos + WORLD_UP * scene.moonUp
-                                          + windowInward(scene) * (scene.windowDepth + 0.015f));   // just in front of the glass
+                                          + scene.windowIn * (scene.windowDepth + 0.015f));   // just in front of the glass
             model = glm::rotate(model, glm::radians(scene.windowRotY), WORLD_UP);  // quad faces into the room
             model = glm::scale(model, glm::vec3(scene.moonW, scene.moonW * MOON_ASPECT, 1.0f));
             uiShader.setMat4("u_Transform", projection * view * model);
@@ -416,7 +415,9 @@ int main()
         for (int i = 0; i < 4; i++)
         {
             uiShader.setMat4("u_Transform", buttonTransform(i));
-            uiShader.setFloat("u_Highlight", (i == g_viewMode) ? 0.35f : 0.0f);   // active button = yellow
+            float highlight = 0.0f;
+            if (i == g_viewMode) highlight = 0.35f;                               // active button = yellow
+            uiShader.setFloat("u_Highlight", highlight);
             glBindTexture(GL_TEXTURE_2D, buttonTex[i]);
             glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
         }

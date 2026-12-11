@@ -1,7 +1,8 @@
 #pragma once
 // camera_interaction.h - PART C (camera vectors / reset), PART D (scene switching), PART E (interactions).
 // Lab 4 camera; Lab 2 / Lab 4 transforms; Lab 5 spot-light angle test.
-// Moved verbatim out of main.cpp - only valid when included from main.cpp.
+// Moved out of main.cpp (commit ec84ced); later only the unused hover variable was removed.
+// Only valid when included from main.cpp.
 // =====================================================================================================
 // PART C - CAMERA VECTORS / RESET
 // LAB CODE  : Lab 4 - Lab4Camera.cpp -> updateCameraVectors(), clampPitch(), resetCamera()  (exact)

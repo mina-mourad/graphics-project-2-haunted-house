@@ -24,7 +24,7 @@ Libraries are the same as in the Lab 4 template (GLFW, GLAD, GLM, Assimp, stb_im
 | 1 / 2 / 3 / 4 or click the buttons | Top / Front / Side / Perspective. Press 4 again to toggle between 1st and 3rd person |
 | H | Horror effect on/off |
 | F | Flashlight (spot light) on/off |
-| L | Lamp brightness: bright, dim, very dim, off (the light models glow to match) |
+| L | Lamp brightness: bright, dim, very dim, off (the room's light model glows to match) |
 | F1 / F2 | Haunted Parlor / Master Bedroom (any time, any order) |
 | R | Reset the player |
 | Esc | Quit |
@@ -38,11 +38,11 @@ Libraries are the same as in the Lab 4 template (GLFW, GLAD, GLM, Assimp, stb_im
 | W/S, A/D, arrows, time-based | `views_input.h` Part H `processInput()` | Lab 4 `Lab4Camera.cpp` |
 | 1st and 3rd person (upper body visible) | `views_input.h` Part F `getPlayerCamera()` | Lab 4 `lookAt` |
 | Top / Front / Side / Perspective buttons | `views_input.h` Part F button quads + hit test (Part G click callback); `main.cpp` render loop ortho cameras | Lab 3 EBO quad, `pointInTriangle`, cursor → NDC; Lab 4 `glm::ortho` |
-| 3 light types in shaders, changing | `lighting_room.h` Part I `setLights()` + `model.frag`: moonlight (directional, the main light; it shines in through a window that shows the moon), point lights at the room's imported light models (chandelier + candelabra in the parlor, oil lamp in the bedroom), flashlight (spot). The flames flicker by themselves and turn red in horror; L = lamp brightness, F = flashlight | Lab 5 `6_multiple_lights` |
+| 3 light types in shaders, changing | `lighting_room.h` Part I `setLights()` + `model.frag`: moonlight (directional, the main light; it shines in through a window that shows the moon), one steady point light at the room's imported light model (the chandelier in the parlor, the oil lamp in the bedroom), flashlight (spot). L = lamp brightness (bright / dim / very dim / off), F = flashlight; in horror the moonlight dims and the flashlight flickers | Lab 5 `6_multiple_lights` |
 | 4 interactive objects per scene, range + angle, auto camera, several animation types, reset | `camera_interaction.h` Part E `findInteractable()`, `startInteraction()`, `applyAnim()`; camera fly in `main.cpp` render loop. Animations: ROTATE, TRANSLATE, SCALE, COLOUR | Lab 5 spot-light `dot > cos(angle)` test; Lab 2/4 transforms |
-| Player model | `main.cpp` render loop (Part K): imported textured man (`models/player`, same model in both scenes). Drawn under the camera with its own model matrix, bobs while walking, hidden in 1st person | Lab 4 `Model` |
+| Player model | `main.cpp` render loop (Part K): imported textured man (`models/player`, same model in both scenes). Drawn on the floor under the camera with its own model matrix (it glides as the player moves), hidden in 1st person | Lab 4 `Model` |
 | Scene switching | `camera_interaction.h` Part D `switchScene()` | Lab 4 `keyCallback` |
-| Horror toggle: shake, lights, objects move by themselves | `g_horror` / `g_horrorAmount` (`globals_scene.h` Part A), shake in the `main.cpp` render loop, `setLights()` (`lighting_room.h`), `horror` anims in `buildScenes()` (`globals_scene.h`) | Lab 2 `sin(t)` |
+| Horror toggle: shake, lights, objects move by themselves | `g_horror` / `g_horrorAmount` (`globals_scene.h` Part A), shake and darker red sky in the `main.cpp` render loop, `setLights()` (`lighting_room.h`: moonlight dims, flashlight flickers), `horror` anims in `buildScenes()` (`globals_scene.h`) | Lab 2 `sin(t)` |
 
 Interactive objects:
 - **Parlor:** candelabra (translate: levitates), mirror (colour: bleeds red), grandfather clock (scale: breathes), rocking chair (rotate: rocks).
@@ -52,7 +52,8 @@ Horror (H) also moves objects on their own: the chandelier turns, the rocking ch
 
 ## Lab code vs. outside-lab code
 
-The C++ code now lives in `main.cpp` + 4 section files, moved there unchanged: `globals_scene.h` (Parts A–B),
+The C++ code now lives in `main.cpp` + 4 section files (moved there unchanged in commit `ec84ced`; Part B and Parts I–J were
+later rewritten for the imported models): `globals_scene.h` (Parts A–B),
 `camera_interaction.h` (Parts C–E), `views_input.h` (Parts F–H), `lighting_room.h` (Parts I–J); `main.cpp` keeps
 `main()` and the render loop (Part K) and includes the 4 files at the place where those Parts used to be.
 
@@ -64,28 +65,28 @@ Outside-lab code, counted as non-blank, non-comment code lines:
 
 | # | What | Where | Lines |
 | --- | --- | --- | --- |
-| 1 | Scene / SceneObject / Anim structs + `addObject` / `makeInteractive` helpers | `globals_scene.h` (Part B) | 48 |
+| 1 | Scene / SceneObject / Anim structs + `addObject` / `makeInteractive` helpers | `globals_scene.h` (Part B) | 50 |
 | 2 | Keep the player on the floor (y fixed) | `views_input.h` (Part H) | 1 |
 | 3 | Third-person camera position, kept inside the room | `views_input.h` (Part F) | 6 |
-| 4 | Which orthographic camera each view button uses | `views_input.h` (Part F) 3, `main.cpp` render loop 22 | 25 |
-| 5 | Interaction system: timer, camera fly in/out, flashlight follows the focus camera (incl. the shared #5/#7 timer block) | `camera_interaction.h` (Part E) 11, `main.cpp` render loop 16 | 27 |
+| 4 | Which orthographic camera each view button uses | `views_input.h` (Part F) 3, `main.cpp` render loop 21 | 24 |
+| 5 | Interaction system: timer, camera fly in/out, flashlight follows the focus camera (incl. the shared #5/#7 timer block) | `camera_interaction.h` (Part E) 11, `main.cpp` render loop 19 | 30 |
 | 6 | `applyAnim()`: rotate / translate / scale / colour | `camera_interaction.h` (Part E) 13, `main.cpp` Part K 2 | 15 |
-| 7 | Horror: camera shake, scary light values | `lighting_room.h` (Part I) 5, `main.cpp` render loop 5 | 10 |
+| 7 | Horror: camera shake, moonlight dims, flashlight flickers | `lighting_room.h` (Part I) 2, `main.cpp` render loop 6 | 8 |
 | 8 | `uvScale` texture tiling (ceiling) | `model.vert` 2, `lighting_room.h` (Part J) 2, `main.cpp` Part K 1 | 5 |
 | 9 | Use the diffuse map as specular when a model has none | `mesh.h` | 2 |
 | 10 | `aiProcess_PreTransformVertices` flag | `model.h` | 3 |
 | 11 | *(removed: the optional sound bonus)* | – | 0 |
 | 12 | Scene switching | `camera_interaction.h` (Part D) | 7 |
-| 13 | Light models glow with their light level; no 2nd light model = 2nd point light off | `main.cpp` Part K 1, `lighting_room.h` (Part I) 1 | 2 |
-| 14 | Repeat one imported floor tile / wall segment over the floor and along the walls (count + stretch) | `lighting_room.h` (Part J) | 9 |
+| 13 | The light model glows with the lamp level | `main.cpp` Part K | 1 |
+| 14 | Repeat one imported floor tile / wall segment over the floor and along the walls (stretch; the piece counts are stored per room) | `lighting_room.h` (Part J) | 8 |
 | 15 | Additive blending: the moon picture is added to the imported window's glass | `main.cpp` render loop | 3 |
-| 16 | The player model bobs while it walks | `main.cpp` render loop | 4 |
+| 16 | *(removed: the player model's walk bob)* | – | 0 |
 | 17 | `discard` for fully see-through texture parts (the clock's glass) | `model.frag` | 1 |
 
 | Scope | Code lines | Outside lab | % |
 | --- | --- | --- | --- |
-| `main.cpp` + 4 section files (combined) | 761 | 160 | **21.0 %** |
-| Whole project (main.cpp + 4 section files, mesh.h, model.h, shader.h, 4 shaders) | 1260 | 168 | **13.3 %** |
+| `main.cpp` + 4 section files (combined) | 756 | 156 | **20.6 %** |
+| Whole project (main.cpp + 4 section files, mesh.h, model.h, shader.h, 4 shaders) | 1255 | 164 | **13.1 %** |
 
 The split adds only structural lines (4 × `#pragma once`, 4 × `#include`, and a short header comment per
 file); they are not counted.

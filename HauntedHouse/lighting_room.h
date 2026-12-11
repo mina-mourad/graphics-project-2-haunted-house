@@ -1,18 +1,17 @@
 #pragma once
 // lighting_room.h - PART I (setLights) and PART J (drawSlab, drawRoom, cubeVAO, moonlit window frame).
 // Lab 5 (6_multiple_lights lighting uniforms + cube); Lab 4 (scaled cubes).
-// Moved verbatim out of main.cpp - only valid when included from main.cpp.
+// Moved out of main.cpp (commit ec84ced); Part I and Part J were later rewritten for the imported models.
+// Only valid when included from main.cpp.
 // =====================================================================================================
 // PART I - LIGHTS (set every frame)
 // REQUIREMENT : "at least 3 light sources, each of a different type ... Light sources change their
 //               color intensities using keyboard keys, or automatically without pressing any keys"
-//   -> AUTOMATIC: the lamp flame flickers
 //   -> KEYS     : L = lamp brightness (bright / dim / very dim / off), F = flashlight on/off
-//   Lights: directional = moonlight through the window, point = the room's imported lamp,
-//           spot = the player's flashlight.
+//   Lights: directional = moonlight through the window, point = the room's light model (parlor:
+//           chandelier, bedroom: oil lamp), spot = the player's flashlight.
 // REQUIREMENT (Horror Effect): "Light effects & animations (for example: the light dims and moves
-//               creepily)" -> moonlight dims, the lamp turns blood red and stutters, the flashlight
-//               flickers.
+//               creepily)" -> the moonlight dims and the flashlight flickers.
 // LAB CODE    : Lab 5 - 6_multiple_lights.cpp (all the uniform names and values pattern)
 // EXACT LAB 5 :
 //   lightingShader.setVec3("dirLight.direction", -0.2f, -1.0f, -0.3f);
@@ -27,16 +26,8 @@
 //   lightingShader.setVec3("spotLight.direction", camera.Front);
 //   lightingShader.setFloat("spotLight.cutOff", glm::cos(glm::radians(12.5f)));
 //   lightingShader.setFloat("spotLight.outerCutOff", glm::cos(glm::radians(15.0f)));
-// Lab 5 manual (chapter 3, materials): the light colour is animated with sin(glfwGetTime()) at a
-//   different speed per channel  -> same idea for the candle flicker below.
-// OUTSIDE LAB : #7 the horror numbers (how much the lights dim / redden / flicker).
+// OUTSIDE LAB : #7 the horror numbers (how much the moonlight dims, when the flashlight flickers).
 // =====================================================================================================
-// the window's "into the room" direction: the window faces local +Z, turned by windowRotY (Lab 4 rotate)
-glm::vec3 windowInward(const Scene& s)
-{
-    return glm::vec3(glm::rotate(glm::mat4(1.0f), glm::radians(s.windowRotY), WORLD_UP) * glm::vec4(0.0f, 0.0f, 1.0f, 0.0f));
-}
-
 void setLights(Shader& shader, float t, glm::vec3 spotPos, glm::vec3 spotDir)
 {
     const Scene& s = g_scenes[g_currentScene];
@@ -45,42 +36,36 @@ void setLights(Shader& shader, float t, glm::vec3 spotPos, glm::vec3 spotDir)
     // directional light = MOONLIGHT, the main light: it comes in through the window (into the room
     // and downwards) and is the strongest light in the room. It dims during horror.
     float moon = 1.0f - 0.6f * h;            // [OUTSIDE LAB #7]
-    shader.setVec3("dirLight.direction", windowInward(s) + glm::vec3(0.0f, -0.75f, 0.15f));
+    shader.setVec3("dirLight.direction", s.windowIn + glm::vec3(0.0f, -0.75f, 0.15f));
     shader.setVec3("dirLight.ambient", glm::vec3(0.06f, 0.065f, 0.09f) * moon);
     shader.setVec3("dirLight.diffuse", glm::vec3(0.50f, 0.56f, 0.80f) * moon);
     shader.setVec3("dirLight.specular", glm::vec3(0.30f, 0.32f, 0.40f) * moon);
 
-    // point lights = the flames of the room's imported light models (parlor: chandelier + candelabra,
-    // bedroom: oil lamp). L key = brightness (bright / dim / very dim / off), and the flames flicker by
-    // themselves (automatic). Lab 5 sets pointLights[0..3] one by one; here the same lines run in a loop.
-    for (int i = 0; i < 2; i++)
-    {
-        std::string L = "pointLights[" + std::to_string(i) + "]";
-        float level = (s.lampObject[i] >= 0) ? LAMP_LEVELS[g_lampMode] : 0.0f;   // [OUTSIDE LAB #13] no 2nd light model = off
-        glm::vec3 color = LAMP_COLOR * level;
-        float flicker = 0.85f + 0.15f * std::sin(t * 9.0f + i) * std::sin(t * 23.0f);   // Lab 5 sin(time) colour
-        // >>> OUTSIDE LAB #7 : horror -> the flames turn blood red and stutter on/off
-        color = glm::mix(color, glm::vec3(1.0f, 0.05f, 0.02f) * level, 0.75f * h);
-        float stutter = glm::max(0.0f, std::sin(t * 17.0f + 2.0f * i) * std::sin(t * 5.3f)) * 1.6f + 0.05f;
-        flicker = glm::mix(flicker, stutter, h);
-        // <<< OUTSIDE LAB #7
-        shader.setVec3(L + ".position", s.lampPos[i]);
-        shader.setVec3(L + ".ambient", color * 0.05f);
-        shader.setVec3(L + ".diffuse", color * flicker * 1.6f);
-        shader.setVec3(L + ".specular", color * flicker * 0.5f);
-        shader.setFloat(L + ".constant", 1.0f);     // Lab 5 manual attenuation table,
-        shader.setFloat(L + ".linear", 0.22f);      //   "range 20" row: Kc 1.0, Kl 0.22, Kq 0.20
-        shader.setFloat(L + ".quadratic", 0.20f);
-    }
+    // point light = the flame of the room's light model (parlor: chandelier, bedroom: oil lamp).
+    // L key = brightness (bright / dim / very dim / off). Steady: no flicker.
+    glm::vec3 color = LAMP_COLOR * LAMP_LEVELS[g_lampMode];
+    shader.setVec3("pointLights[0].position", s.lampPos);
+    shader.setVec3("pointLights[0].ambient", color * 0.05f);
+    shader.setVec3("pointLights[0].diffuse", color * 1.4f);
+    shader.setVec3("pointLights[0].specular", color * 0.4f);
+    shader.setFloat("pointLights[0].constant", 1.0f);     // Lab 5 manual attenuation table,
+    shader.setFloat("pointLights[0].linear", 0.22f);      //   "range 20" row: Kc 1.0, Kl 0.22, Kq 0.20
+    shader.setFloat("pointLights[0].quadratic", 0.20f);
 
     // spot light = the player's flashlight (from the eyes, where the player looks)
     bool on = g_flashlightOn;
     if (h > 0.5f && std::sin(t * 31.0f) * std::sin(t * 7.0f) > 0.45f) on = false;   // [OUTSIDE LAB #7] flickers
+    glm::vec3 spotDiffuse = glm::vec3(0.0f);            // F key: off = no light
+    glm::vec3 spotSpecular = glm::vec3(0.0f);
+    if (on) {
+        spotDiffuse = glm::vec3(1.0f, 0.95f, 0.85f);
+        spotSpecular = glm::vec3(0.8f);
+    }
     shader.setVec3("spotLight.position", spotPos);     // Lab 5: camera.Position
     shader.setVec3("spotLight.direction", spotDir);    // Lab 5: camera.Front
     shader.setVec3("spotLight.ambient", 0.0f, 0.0f, 0.0f);
-    shader.setVec3("spotLight.diffuse", on ? glm::vec3(1.0f, 0.95f, 0.85f) : glm::vec3(0.0f));
-    shader.setVec3("spotLight.specular", on ? glm::vec3(0.8f) : glm::vec3(0.0f));
+    shader.setVec3("spotLight.diffuse", spotDiffuse);
+    shader.setVec3("spotLight.specular", spotSpecular);
     shader.setFloat("spotLight.constant", 1.0f);
     shader.setFloat("spotLight.linear", 0.09f);
     shader.setFloat("spotLight.quadratic", 0.032f);
@@ -156,21 +141,20 @@ void drawRoom(Shader& shader)
     // front walls are longer by the wall thickness at both ends, so the corners are closed.
     glm::vec3 f = s.floorSize, g = s.wallSize;
     float lenX = w + 2.0f * g.z, zb = s.halfZ + g.z / 2.0f, xb = s.halfX + g.z / 2.0f;   // wall centre lines
-    // >>> OUTSIDE LAB #14 : how many pieces fit best, and their stretched length
-    int nx = (int)std::round(w / f.x), nz = (int)std::round(d / f.z), n1 = (int)std::round(lenX / g.x), n2 = (int)std::round(d / g.x);
-    float tx = w / nx, tz = d / nz, l1 = lenX / n1, l2 = d / n2;
-    for (int j = 0; j < nz; j++)
+    // >>> OUTSIDE LAB #14 : the stretched length of each piece (the piece counts are stored per room)
+    float tx = w / s.floorNX, tz = d / s.floorNZ, l1 = lenX / s.wallNX, l2 = d / s.wallNZ;
+    for (int j = 0; j < s.floorNZ; j++)
         // <<< OUTSIDE LAB #14
-        drawTiles(shader, s.floorModel, glm::vec3(-s.halfX + tx / 2.0f, -f.y, -s.halfZ + tz * (j + 0.5f)), glm::vec3(tx, 0.0f, 0.0f), nx, 0.0f, glm::vec3(tx / f.x, 1.0f, tz / f.z));
-    drawTiles(shader, s.wallModel, glm::vec3(-lenX / 2.0f + l1 / 2.0f, 0.0f, -zb), glm::vec3(l1, 0.0f, 0.0f), n1,   0.0f, glm::vec3(l1 / g.x, 1.0f, 1.0f));  // back
-    drawTiles(shader, s.wallModel, glm::vec3(-lenX / 2.0f + l1 / 2.0f, 0.0f,  zb), glm::vec3(l1, 0.0f, 0.0f), n1, 180.0f, glm::vec3(l1 / g.x, 1.0f, 1.0f));  // front
-    drawTiles(shader, s.wallModel, glm::vec3(-xb, 0.0f, -d / 2.0f + l2 / 2.0f), glm::vec3(0.0f, 0.0f, l2), n2,  90.0f, glm::vec3(l2 / g.x, 1.0f, 1.0f));  // left
-    drawTiles(shader, s.wallModel, glm::vec3( xb, 0.0f, -d / 2.0f + l2 / 2.0f), glm::vec3(0.0f, 0.0f, l2), n2, -90.0f, glm::vec3(l2 / g.x, 1.0f, 1.0f));  // right
+        drawTiles(shader, s.floorModel, glm::vec3(-s.halfX + tx / 2.0f, -f.y, -s.halfZ + tz * (j + 0.5f)), glm::vec3(tx, 0.0f, 0.0f), s.floorNX, 0.0f, glm::vec3(tx / f.x, 1.0f, tz / f.z));
+    drawTiles(shader, s.wallModel, glm::vec3(-lenX / 2.0f + l1 / 2.0f, 0.0f, -zb), glm::vec3(l1, 0.0f, 0.0f), s.wallNX,   0.0f, glm::vec3(l1 / g.x, 1.0f, 1.0f));  // back
+    drawTiles(shader, s.wallModel, glm::vec3(-lenX / 2.0f + l1 / 2.0f, 0.0f,  zb), glm::vec3(l1, 0.0f, 0.0f), s.wallNX, 180.0f, glm::vec3(l1 / g.x, 1.0f, 1.0f));  // front
+    drawTiles(shader, s.wallModel, glm::vec3(-xb, 0.0f, -d / 2.0f + l2 / 2.0f), glm::vec3(0.0f, 0.0f, l2), s.wallNZ,  90.0f, glm::vec3(l2 / g.x, 1.0f, 1.0f));  // left
+    drawTiles(shader, s.wallModel, glm::vec3( xb, 0.0f, -d / 2.0f + l2 / 2.0f), glm::vec3(0.0f, 0.0f, l2), s.wallNZ, -90.0f, glm::vec3(l2 / g.x, 1.0f, 1.0f));  // right
 
     // moonlit window = the imported window frame, standing on the inside face of its wall (Lab 4 model
     // matrix). The moon picture is added on top of its glass in main() with the Lab 3 shader, unlit.
     glm::mat4 model = glm::mat4(1.0f);
-    model = glm::translate(model, s.windowPos + windowInward(s) * (s.windowDepth / 2.0f + 0.01f));
+    model = glm::translate(model, s.windowPos + s.windowIn * (s.windowDepth / 2.0f + 0.01f));
     model = glm::rotate(model, glm::radians(s.windowRotY), WORLD_UP);
     shader.setMat4("model", model);
     s.windowModel->Draw(shader);
