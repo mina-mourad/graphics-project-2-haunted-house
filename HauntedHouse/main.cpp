@@ -294,10 +294,16 @@ int main()
                 halfH = glm::max(scene.height / 2.0f, scene.halfX / aspect) + 0.2f;
             }
             else {
-                eye = glm::vec3(scene.halfX - 0.06f, scene.height / 2.0f, 0.0f);
-                target = eye + glm::vec3(-1.0f, 0.0f, 0.0f);
+                glm::vec3 inward = windowInward(scene);   // stand on the wall OPPOSITE the window (no sill in front)
+                eye = glm::vec3(inward.x * (scene.halfX - 0.06f), scene.height / 2.0f, 0.0f);
+                target = eye - inward;
                 halfH = glm::max(scene.height / 2.0f, scene.halfZ / aspect) + 0.2f;
             }
+            // keep the room BELOW the 4 buttons: its top edge goes to the buttons' lower edge (buttonTransform)
+            float stripBottom = (buttonTransform(0) * glm::vec4(0.0f, -0.5f, 0.0f, 1.0f)).y;
+            float fitH = 2.0f * halfH / (1.0f + stripBottom);    // room now spans NDC -1 .. stripBottom
+            eye += up * (fitH - halfH);  target += up * (fitH - halfH);
+            halfH = fitH;
             // <<< OUTSIDE LAB #4
             float orthoHalfH = halfH;                              // Lab 4 (exact)
             float orthoHalfW = halfH * aspect;
